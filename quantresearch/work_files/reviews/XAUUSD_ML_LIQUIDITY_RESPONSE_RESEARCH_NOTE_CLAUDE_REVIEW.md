@@ -123,3 +123,34 @@ De note is grotendeels accuraat: alle 43 genoemde paden en functies bestaan, en 
 - Zelf gecontroleerd: de volledige diff `7643fb9..15983d7` en de bronclaims daarin tegen de repository (zie de eerste review).
 - Tests: niet van toepassing; alleen documentatie.
 - Niet geverifieerd: de CI-status van PR #140 en de inhoud van de GitHub-issues.
+
+---
+
+# Herbeoordeling — commit `eb859efcc6cbec1b0ac13ca1c1f3bb3156e240b9`
+
+**Datum (Europe/Amsterdam):** 2026-12-11  
+**Scope:** diff `15983d7..eb859ef`: één bestand, +24/−14, alleen documentatie.
+
+## Besluit
+
+**`GOEDGEKEURD`** (AGENTS.md-verdict: **APPROVE** @ `eb859efcc6cbec1b0ac13ca1c1f3bb3156e240b9`). Mergen vereist nog de goedkeuring van Roelof. Deze goedkeuring autoriseert geen empirische run, geen ML-code en geen preregistratie-lock.
+
+## Controle
+
+- **B1–B3 intact:** de EXP-004-beschrijving, de M0.5/PIT-status en de hiaten van de hub (inclusief `GROSS_ONLY`) staan er ongewijzigd of aangescherpt in. Er is niets inhoudelijks teruggedraaid.
+- **Owner-besluit O5 klopt:** PROP-01 → PROP-02 → preregistratie; dit staat consistent in het verdict, in §6 en in de onderzoeksstatus. `GROSS_ONLY` mag pas later en geldt niet als netto-, criterium-1- of FTMO-bewijs.
+- **R2 opgelost:** het werkplan is gemarkeerd als `EXTERNAL_WORKPLAN` (buiten de repo).
+- **R1 belegd:** de bewaarlocatie van `GROSS_ONLY` staat als open item bij de latere preregistratie.
+- **EXP-004 ↔ REJ-006:** staat als apart open punt; historische records zijn niet aangepast.
+- **Geen nieuwe feitelijke claims** over code of data toegevoegd.
+
+## Nit (niet blokkerend)
+
+- **N1 — dubbele ID's:** de tabel "Open items" in §6 gebruikt O1/O2/O3. Die ID's betekenen in deze review iets anders (O1 = pad van de engines, O2 = timing van LiquiditySweep, enz.). Dat maakt verwijzen tussen note en review verwarrend. Gebruik een eigen prefix (bijv. `NOTE-OPEN-1..3`) of verwijs naar de review-ID's (O5, R1).
+- **N2:** de regel "Review (Claude op `15983d7`)" bovenaan veroudert bij elke nieuwe SHA. Overweeg die regel weg te laten en naar deze reviewfile te verwijzen.
+
+## Verificatie
+
+- Zelf gecontroleerd: de volledige diff `15983d7..eb859ef`.
+- Tests: niet van toepassing; alleen documentatie.
+- Niet geverifieerd: de CI-status van PR #140.
