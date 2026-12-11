@@ -23,6 +23,10 @@ Before any agent workflow is enabled:
 4. Set explicit least-privilege `permissions:` in each workflow. The current `.github/workflows/ci.yml` has no explicit permissions block; repository-default token permissions must not be assumed.
 5. Verify the exact Cursor GitHub App identity and Cloud Agents API/SDK start method. Never use `allowed_bots: "*"`; allow only the verified actor if a bot trigger is required.
 
+6. Add a hard-deny path policy for every agent-authored PR: reject any changed path under `.github/**` and any agent instruction/configuration path, including `AGENTS.md`, `AGENTS.*`, `.cursor/**`, `.claude/**`, `.codex/**`, `.windsurf/**`, and root agent instruction files such as `CLAUDE.md`, `CODEX.md`, and `GEMINI.md`. This denylist is independent of `allowed_paths`; an allowlist must never override it. Changes to the denylist or policy checker require a separate non-agent-authored, owner-reviewed PR.
+7. Run the path-policy check using trusted workflow and checker code checked out from the PR base SHA. Compare the base-to-head changed paths, but never execute the checker or read its policy from the PR head. Read the owner-authorized task manifest from the base SHA as well; fail closed if the base checkout, task manifest, or comparison cannot be verified.
+8. Define the merge path when the PR author is the owner: the owner cannot approve their own PR. Prefer approval from a different authorized human. If no such reviewer is available, a designated repository admin may use a ruleset bypass configured **for pull requests only**—never direct push—after CI is green and the independent review artifact is APPROVE for the exact current head SHA. Record the bypass and rationale in the PR. No bot or agent may be a bypass actor. Verify the actual ruleset behavior before enabling automation.
+
 These repository settings and files are **not changed by this SPEC/PLAN**.
 
 ## 3. Actors and rights
@@ -117,8 +121,8 @@ Only after Phase A passes, use `PROP-01-RULEBOOK-AUDIT` as the second task. It i
 2. Cursor results and Claude reviews are stored outside the code PR head and name the full 40-character SHA they describe.
 3. The Claude job checks out and verifies `pull_request.head.sha`; it cannot silently review a merge commit or different SHA.
 4. GPT blocks if result/review/current-head SHAs differ, if CI is missing/failed, or if the artifact author/marker is invalid.
-5. Diff outside `allowed_paths` is blocked by CI, not just prompt instructions.
-6. A bot cannot merge before a human approval; ruleset and token permissions are verified before enabling triggers.
+5. The base-SHA path-policy checker rejects diffs outside `allowed_paths` and unconditionally rejects `.github/**` and agent configuration/instruction paths; the checker and policy come from the base branch.
+6. A bot or agent cannot merge or bypass rules. Owner-authored PRs use another authorized human approval, or a verified PR-only admin bypass with green CI, exact-SHA independent APPROVE evidence, and a recorded rationale; direct-push bypass is unavailable.
 7. `REQUEST CHANGES` produces only a proposed repair task; owner must set it READY. A third repair is always blocked.
 8. `BLOCK`, timeout, stop label, closed PR, malformed verdict, conflicting reviews, and budget exhaustion stop the workflow.
 9. The dry-run task is an in-repository trivial docs change with no external sources; PROP-01 is second.
