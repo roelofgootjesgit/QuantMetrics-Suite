@@ -3,7 +3,8 @@
 **Status:** RESEARCH ONLY — geen edge-claim; geen productie-/standaardconfig-wijziging.  
 **Datum (Europe/Amsterdam):** 2026-12-11  
 **Bron:** repository-inspectie (geen tests uitgevoerd; geen runtime-wijzigingen in die sessie).  
-**Doel van dit bestand:** Claude / agents kunnen dit dossier **direct uit git** lezen als startcontext voor preregistratie.
+**Doel van dit bestand:** Claude / agents kunnen dit dossier **direct uit git** lezen als startcontext voor preregistratie.  
+**Review (Claude op `15983d7`):** researchnote **APPROVE** voor B1–B3; **geen** toestemming voor empirische run, ML-code of merge. Draft PR #140 blijft open.
 
 **Harde constraints (owner / AGENTS.md):**
 - QuantAnalytics blijft read-only.
@@ -17,7 +18,7 @@
 
 ## Verdict (kort)
 
-Er bestaat **geen** “XAUUSD ML Liquidity-Response System” in de repo. Closest stack: SQE/`LiquiditySweep` + NY-sweep engines + de experimentele voorloper EXP-004. EXP-004 heeft tegenstrijdige historische statussen en een zwakke, niet-negatieve aligned herrun; zie §4. ML-implementatie is governance-technisch **BLOCKED** tot de vereiste data-/PIT-gates en een interpretable baseline zijn afgehandeld. Eerste stap is preregistratie na de expliciete volgordekeuze in §6; geen ML-code.
+Er bestaat **geen** “XAUUSD ML Liquidity-Response System” in de repo. Closest stack: SQE/`LiquiditySweep` + NY-sweep engines + de experimentele voorloper EXP-004. EXP-004/REJ-006 blijft een **apart open punt** (tegenstrijdige statussen; historische records niet aangepast) — zie §4. ML-implementatie is governance-technisch **BLOCKED** tot de vereiste data-/PIT-gates en een interpretable baseline zijn afgehandeld. **Owner-besluit volgorde (§6):** eerst PROP-01 en PROP-02 afronden (werkplan-volgorde); daarna pas preregistratie. Geen ML-code; geen run/merge-autorisatie vanuit de Claude-review van `15983d7`.
 
 ---
 
@@ -125,7 +126,7 @@ Canonieke rollen: `docs/SYSTEM_CANONICAL_STRUCTURE.md`.
 | `strategies/sqe_xauusd.py` + `configs/xauusd.yaml` / `configs/experiments/sqe_xauusd_deconstruct_2026/*` | Liquidity-pillar + combo gates |
 | `strategy_modules/ict/liquidity_sweep.py` | Causale swing-sweep (`shift(1)`); flag op reversal-bar |
 | `strategies/ny_sweep_*_engine.py` + `configs/experiments/ny_sweep_reversion/*` | Dedicated liquidity-response keten + QuantLog-pariteit |
-| `research/sweep_m5_xauusd.py` + `experiments/EXP-004/` | PDH/PDL M5 sweep; `experiment.json` vermeldt `academic_status: REJECT`, terwijl `VERDICT.md` en `results_manifest.json` `VALIDATION_REQUIRED` vermelden. Pre-herrun uitkomsten waren ongeldig door verkeerde bar-alignment (37/37 in 2024 en 27/27 in 2025). De aligned herrun van 2026-05-16 gaf H1 n=148, expectancy +0,03R en PF 1,06: zwak, maar niet negatief. REJ-006 dateert van vóór die herrun; reconciliatie is een open punt voor Roelof. Historische records niet aanpassen. |
+| `research/sweep_m5_xauusd.py` + `experiments/EXP-004/` | PDH/PDL M5 sweep; `experiment.json` vermeldt `academic_status: REJECT`, terwijl `VERDICT.md` en `results_manifest.json` `VALIDATION_REQUIRED` vermelden. Pre-herrun uitkomsten waren ongeldig door verkeerde bar-alignment (37/37 in 2024 en 27/27 in 2025). De aligned herrun van 2026-05-16 gaf H1 n=148, expectancy +0,03R en PF 1,06: zwak, maar niet negatief. REJ-006 dateert van vóór die herrun. **OPEN (apart van deze note):** EXP-004 ↔ REJ-006 reconciliatie; historische records **niet** aanpassen. |
 | `experiments/EXP-SQE-XAUUSD-DECON-2026/` | Deconstructie; `combo=3` ≈ 0 fills; VALIDATION_REQUIRED |
 | HYP-002 / `ny_sweep_failure_reclaim` configs | Closest “response after sweep/failure” research pipeline |
 | GitHub #111 (PROP-03), #131 (DATA-001 M1), #133 (DATA-002 provenance) | Geen ML tot baseline; data-gates |
@@ -148,22 +149,29 @@ Canonieke rollen: `docs/SYSTEM_CANONICAL_STRUCTURE.md`.
 
 ## 6. Kleinste veilige eerste implementatiestap (voorstel)
 
-**Niet:** ML-model, nieuwe `backtest.engine`, wijziging risk guards, QuantAnalytics, live/broker, default/production configs.
+**Niet:** ML-model, nieuwe `backtest.engine`, wijziging risk guards, QuantAnalytics, live/broker, default/production configs.  
+**Niet vanuit PR #140 / Claude-review `15983d7`:** empirische run, ML-code, of merge.
 
-**Volgorde t.o.v. het werkplan — besluit van Roelof vereist:**
+### Volgorde — owner-besluit (Roelof, 2026-12-11 Europe/Amsterdam)
 
-`XAUUSD_ML_Liquidity_Response_Workplan.md` v1.0 zet PROP-01 (FTMO-regels) en PROP-02 (data en uitvoering/kosten) vóór preregistratie (Fase 3). Kies daarom expliciet één route:
+**Besluit: werkplan-volgorde.** Eerst PROP-01 (FTMO-regels) en PROP-02 (data + uitvoering/kosten) afronden; daarna pas preregistratie en baselineplan.  
+Een `GROSS_ONLY`-verkenning mag **later**, maar levert **geen** bewijs voor netto-edge, geen netto-vergelijking, geen acceptatie van criterium 1 en geen FTMO-bewijs.
 
-- **Werkplan-volgorde (aanbevolen):** eerst PROP-01 en PROP-02 afronden; daarna preregistratie en baselineplan vastzetten.
-- **Verkennende gross-only route:** eerst een preregistratie voor een expliciet `GROSS_ONLY` verkennende baseline. Die uitkomst mag niet gelden als netto-vergelijking, edgebewijs, acceptatie van criterium 1 of FTMO-bewijs.
+**Externe bron (niet in deze git-repo):** projectbestand `XAUUSD_ML_Liquidity_Response_Workplan.md` v1.0 (owner workspace / buiten-repo). Citeer dit als **EXTERNAL_WORKPLAN**; pad bestaat niet onder `quantmetrics-suite/`.
 
-**Status: OPEN — Roelof moet de volgorde kiezen.** Deze note kiest niet namens hem.
+### Open items (buiten merge-scope van deze note)
 
-**Wel — Stap 0 (governance-only, additief; na bovenstaande keuze):**
+| ID | Item | Status |
+|----|------|--------|
+| O1 | PROP-01 + PROP-02 afronden vóór prereg | **NEXT** (owner-route) |
+| O2 | Bij latere preregistratie: vastleggen **waar** het label `GROSS_ONLY` wordt bewaard (prereg JSON-veld, `experiment.json`, QuantLog/run metadata, of anders) | OPEN — vóór/bij prereg |
+| O3 | EXP-004 ↔ REJ-006 reconciliatie; historische records niet muteren | OPEN — apart dossier |
+
+### Stap 0 (governance-only, additief; **na** PROP-01/02)
 
 1. Preregistreer vóór een empirische run een **interpretable** (niet-ML) null- of liquidity-response baseline — H0/H1, α, `minimum_n`, effect floor, datawindow en stopregels. Leg ook `datasource`, instrumentlabel, tijdzone en `index_semantics` vast (timestamp op bar-open of bar-close). Pas de fail-closed source policy toe: geen `GC=F`/yfinance alsof dit XAUUSD-spot is.
-2. Leg in dezelfde preregistratie de maximale tradehorizon/tijdslimiet, entry op de eerstvolgende uitvoerbare prijs (bij OHLC-data: vooraf gekozen volgende-barregel), en de kostenaanname vast. De hub ondersteunt die uitvoeringsaannames momenteel niet; als die hiaten niet worden opgelost, label de run `GROSS_ONLY`.
-3. Maak daarna een dossier `quantresearch/experiments/EXP-XAU-LIQ-RESP-BASE-*/` met een `planned` record in `quantresearch/registry/experiments.json`; lock de preregistratie alleen nadat alle verplichte velden en gekozen route zijn gevalideerd.
+2. Leg in dezelfde preregistratie de maximale tradehorizon/tijdslimiet, entry op de eerstvolgende uitvoerbare prijs (bij OHLC-data: vooraf gekozen volgende-barregel), en de kostenaanname vast. De hub ondersteunt die uitvoeringsaannames momenteel niet; als die hiaten niet worden opgelost, label de run `GROSS_ONLY` en documenteer de **bewaarlocatie** van dat label (zie O2).
+3. Maak daarna een dossier `quantresearch/experiments/EXP-XAU-LIQ-RESP-BASE-*/` met een `planned` record in `quantresearch/registry/experiments.json`; lock de preregistratie alleen nadat alle verplichte velden en de gekozen route zijn gevalideerd.
 4. Later (aparte stap): **eigen** YAML onder `quantbuild/configs/experiments/<nieuw>/` via `extends` — geen wijziging van `xauusd.yaml`, `default.yaml` of production SQE.
 
 Een hub-run met close-entry op de signaalbar, timeout pas aan dataset-einde en zonder kosten is niet vergelijkbaar met netto-R ML-labels. Een netto-baseline vereist dezelfde events en uitvoeringsaannames als latere varianten; zonder die ondersteuning blijft de baseline `GROSS_ONLY`.
@@ -181,7 +189,7 @@ Een hub-run met close-entry op de signaalbar, timeout pas aan dataset-einde en z
 | Append | `quantresearch/registry/experiments.json` (één record) |
 | Later nieuw | `quantbuild/configs/experiments/<nieuw>/*.yaml` |
 
-**Onderzoeksstatus t.o.v. ML:** `BLOCKED` tot de vereiste PIT/data-gates (waaronder Slice B/B-DATA-001) en een eenvoudige baseline zijn afgehandeld (master §13, ADR-001, issue #111). Een eerste verkennende run via de bestaande hub moet `GROSS_ONLY` heten als tijdslimiet, eerstvolgende uitvoerbare entry en realistische kosten ontbreken; zo’n run is geen netto-vergelijking. Een netto-baseline vereist een uitvoeringsmodel dat dezelfde events en kostenregels als latere varianten gebruikt.
+**Onderzoeksstatus t.o.v. ML:** `BLOCKED` tot PROP-01/02 (owner-route), de vereiste PIT/data-gates (waaronder Slice B/B-DATA-001) en een eenvoudige baseline zijn afgehandeld (master §13, ADR-001, issue #111). Een eventuele latere verkennende hub-run moet `GROSS_ONLY` heten als tijdslimiet, eerstvolgende uitvoerbare entry en realistische kosten ontbreken; zo’n run is geen netto-vergelijking. Een netto-baseline vereist een uitvoeringsmodel dat dezelfde events en kostenregels als latere varianten gebruikt.
 
 ---
 
@@ -191,7 +199,8 @@ Een hub-run met close-entry op de signaalbar, timeout pas aan dataset-einde en z
 - `QUANTMETRICS_ALPHA_ENGINE_MASTER_V1.md` — research gates, geen ML vóór baseline.
 - `docs/adr/ADR-001-canonical-backtest-engine.md` — canonical = `run_backtest`; niet causal-certified.
 - Issues: #108 (ADR-001), #111 (PROP-03), #127 / #131 / #133 (data / look-ahead / provenance).
-- Projectreferentie: `XAUUSD_ML_Liquidity_Response_Workplan.md` v1.0 (PROP-01/02 vóór preregistratie; zie §6).
+- **EXTERNAL_WORKPLAN (buiten repo):** `XAUUSD_ML_Liquidity_Response_Workplan.md` v1.0 — PROP-01/02 vóór preregistratie (zie §6). Niet te verwarren met een pad onder `quantresearch/` of suite-root.
+- Draft PR: https://github.com/roelofgootjesgit/QuantMetrics-Suite/pull/140 — note-only; geen merge zonder owner-approval.
 
 ---
 
@@ -200,3 +209,4 @@ Een hub-run met close-entry op de signaalbar, timeout pas aan dataset-einde en z
 - Geen SPEC/PLAN die uitvoering van trades of ML-training autoriseert.
 - Geen bewijs van edge, expectancy of FTMO-pass.
 - Geen vervanging van een locked preregistratie vóór een empirische run.
+- Geen merge-/run-toestemming; Claude-APPROVE op `15983d7` gold alleen de researchnote (B1–B3).
