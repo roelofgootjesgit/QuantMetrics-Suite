@@ -1,133 +1,138 @@
 # QuantMetrics agent work loop — SPEC/PLAN (draft)
 
-**Status:** draft for independent design review; no automation is enabled.  
-**Scope:** one pilot for task Markdown → Cursor → Claude review → GPT triage.  
+**Status:** revised draft for independent design review; no automation is enabled.  
 **Repository:** `roelofgootjesgit/QuantMetrics-Suite`  
-**Authority:** `AGENTS.md`, `.cursor/rules/propfirm-alpha.mdc`, and the repository CI workflow.
+**Scope:** staged task Markdown → Cursor → Claude review → GPT triage pilot.  
+**Authority:** `AGENTS.md`, `.cursor/rules/propfirm-alpha.mdc`, repository ruleset and CI.
 
-## 1. Objective
+## 1. Objective and non-goals
 
-Create a traceable, event-driven workflow that can move one bounded task through Cursor implementation, Claude review, and GPT follow-up. Every run and review is tied to an exact Git commit SHA. The workflow must stop on missing evidence, stale reviews, policy violations, or unresolved owner decisions.
+Build a traceable workflow for one bounded task at a time. Every Cursor result, CI run, and Claude review must refer to the same full 40-character PR-head SHA. The workflow stops on missing evidence, stale reviews, scope violations, or unresolved owner decisions.
 
-The pilot does not enable automatic merging, live trading, paid challenges, or account actions. It does not change QuantBuild strategy behavior or risk rules.
+The pilot does not enable automatic merge, live trading, paid challenges, broker access, account actions, production deployment, or changes to QuantBuild strategy behavior and risk rules.
 
-## 2. Current repository state
+## 2. Current enforcement and prerequisites
 
-- Root `AGENTS.md` defines the canonical workflow and SHA-bound review requirement. CI/security work is high-impact and requires external design review before implementation. At most two repair rounds are allowed before stop/redesign.
-- `.cursor/rules/propfirm-alpha.mdc` repeats the high-impact and live-safety boundaries.
-- `.github/workflows/ci.yml` runs the existing test suites on pushes and pull requests.
-- There is no current Claude workflow under `.github/workflows/` and no `.claude/` repository configuration.
-- Branch protection is not configured; workflow logic must not treat it as enforced.
+The active `protect-main` ruleset currently requires a PR, the strict `test-and-demo` check, resolved review threads, and blocks branch deletion and force-push. It has **zero required approving reviews** and no bypass actors. Therefore a writer who can merge may merge when the checks and thread rules pass; “agents never merge” would currently be a process instruction, not a technical barrier.
 
-## 3. Proposed control flow
+Before any agent workflow is enabled:
 
-1. **GPT task authoring:** create `TASK-<id>.md` with `status: READY`, task scope, base SHA, risk class, allowed paths, excluded actions, acceptance criteria, required tests, and deliverables.
-2. **Cursor execution:** a GitHub event starts one Cursor agent run. Cursor validates the task and base SHA, works on a task branch, runs only the authorized work, and opens/updates a draft PR. It writes `RESULT-<id>.md` with changed files, commands/results, risks, and exact head SHA.
-3. **CI:** existing CI runs against the PR. A failed or missing required check blocks triage.
-4. **Claude review:** a PR open/update event starts a read-only review of the exact PR head. Claude writes a Markdown review containing `APPROVE`, `REQUEST CHANGES`, or `BLOCK`, reviewed SHA, evidence, and findings. The review artifact must be stored outside the code PR head (for example an immutable file keyed by task ID and SHA, with a pointer/comment on the PR) so the act of publishing a review does not invalidate the reviewed SHA. Claude must not merge or claim formal GitHub approval.
-5. **GPT triage:** a GitHub event wakes GPT. GPT fetches the PR head, CI status, Cursor result, and Claude review. It proceeds only when the reviewed SHA equals the current head SHA.
-   - `REQUEST CHANGES`: GPT writes one repair task Markdown file; Cursor may run it on the same task branch.
-   - `BLOCK`, missing evidence, or stale SHA: stop and report the blocker.
-   - `APPROVE`: mark ready for owner decision. Never merge automatically.
-6. **Repair limit:** stop after two repair rounds and ask the owner to redesign or close the task.
+1. Configure and verify at least one required human approval on `protect-main`; ensure agent apps cannot satisfy the human review requirement or bypass the ruleset.
+2. Keep the owner as the only actor who authorizes the merge. Verify the bot/app's actual merge permissions rather than relying on prompt text.
+3. Update stale branch-protection statements in `AGENTS.md` and `.cursor/rules/propfirm-alpha.mdc` in a separate reviewed documentation change.
+4. Set explicit least-privilege `permissions:` in each workflow. The current `.github/workflows/ci.yml` has no explicit permissions block; repository-default token permissions must not be assumed.
+5. Verify the exact Cursor GitHub App identity and Cloud Agents API/SDK start method. Never use `allowed_bots: "*"`; allow only the verified actor if a bot trigger is required.
 
-## 4. Task and review artifact contract
+These repository settings and files are **not changed by this SPEC/PLAN**.
 
-### Task file required fields
+## 3. Actors and rights
 
-- `task_id`, `status`, `base_ref`, `base_sha`, `risk_class`
-- `objective`, `why`, `sources`
-- `allowed_paths`, `excluded_actions`
-- `acceptance_criteria`, `required_tests`, `deliverables`
-- `review_required`, `owner_decisions`
+| Actor | Pilot capability | Must not have |
+|---|---|---|
+| Owner | Create/label a task, answer `owner_decisions`, accept repair tasks, approve and merge | — |
+| Cursor Cloud Agent | Work on a task branch and create/update a draft PR after an owner-authorized task trigger | Main push, ruleset bypass, secrets/admin access, broker credentials, live-gate keys |
+| Claude review job | Read the exact PR head; publish one Markdown review comment and a SHA-bound check/status | `contents: write`, main push, merge, formal approval |
+| GPT triage | Owner-invoked read-only PR/CI/review inspection; propose a bounded repair task | Repo token/API secret in public Actions, push, merge, automatically marking a repair READY |
 
-### Cursor result required fields
+Use separate workflow tokens. The Claude job may have only the permissions required to read the PR and publish a review comment/status; it must not have `contents: write`. Add no secrets except the exact model credential needed by the relevant job. Never expose secrets to fork PRs, untrusted issue text, or logs. Keep full action output disabled and do not pass broker or live-gate secrets.
 
-- `task_id`, `implemented_sha`, `base_sha`
-- changed files and short change summary
-- commands run and results (or `NOT RUN` with reason)
-- CI URL/status, residual risks, next state
+## 4. Task intake and event idempotency
 
-### Claude review required fields
+The task is a committed Markdown file with required fields: `task_id`, `parent_task_id`, `status`, `base_ref`, `base_sha`, `risk_class`, `objective`, `why`, `sources`, `allowed_paths`, `excluded_actions`, `acceptance_criteria`, `required_tests`, `deliverables`, `review_required`, `owner_decisions`, `max_repair_rounds`, and `idempotency_key`.
 
-- `task_id`, `reviewed_sha`, verdict (`APPROVE` / `REQUEST CHANGES` / `BLOCK`)
-- findings with severity, file/line evidence, and concrete remediation
-- scope checked, checks not performed, remaining limitations
+A task starts only when the owner applies the `agent:ready` label to its linked issue. The workflow must verify the event actor is the repository owner and that the immutable task file matches the issue's task ID and declared `base_sha`. The label transition is the visible, atomic source of readiness; a bare file push does not authorize execution.
 
-### GPT triage required fields
+Use deduplication keys:
+- Cursor run: `task_id + base_sha`
+- Claude review: `task_id + head_sha`
+- GPT triage: `task_id + head_sha + review_comment_id`
 
-- `task_id`, `current_head_sha`, `reviewed_sha`, CI status
-- SHA match result, decision, next task or owner gate
-- repair round count and links to artifacts
+Persist and check these keys before starting work. Use per-PR concurrency with cancellation of obsolete review jobs. Ignore events emitted by the same automation actor unless that exact transition is expected. Do not trigger on arbitrary `issue_comment`, `pull_request_target`, or `workflow_run` events in the pilot. Public users must not be able to start agent runs by commenting or labeling.
 
-## 5. State machine and fail-closed rules
+## 5. Control flow and immutable evidence
 
-`DRAFT → READY → CURSOR_RUNNING → PR_OPEN → CLAUDE_REVIEW → GPT_TRIAGE → OWNER_DECISION`
+1. **Owner task authorization:** task Markdown is committed through a reviewed change; owner labels the linked issue `agent:ready`.
+2. **Cursor:** validate actor, task ID, base SHA, idempotency key, and allowed paths. Start one agent run on a task branch; open/update a draft PR. Do not commit the result report to the same code branch.
+3. **Cursor result:** publish `RESULT-<task_id>.md` as Markdown in a PR comment (or a retained Actions artifact) outside the code PR head. Include `implemented_sha` equal to the exact code commit under review, full `base_sha`, changed files, commands/results, CI link, risks, and task ID. A file cannot contain the SHA of its own commit; if any result file is ever added to the PR, that SHA field must refer to the preceding implementation commit and triage must prove the result commit changed only the report. The pilot uses the comment/artifact form.
+4. **CI:** existing checks run against the PR. Add a path-policy check before enabling Cursor so the PR diff is mechanically checked against `allowed_paths`. Failed, missing, or timed-out checks block triage.
+5. **Claude checkout:** the review job must explicitly checkout `github.event.pull_request.head.sha`, not GitHub's default PR merge ref. Before review, assert `git rev-parse HEAD == github.event.pull_request.head.sha`; otherwise stop as `STALE_REVIEW`. Keep the base checkout and PR-head checkout separate, with the PR head in the review working directory.
+6. **Claude review:** review read-only at that verified SHA. Publish a Markdown PR comment with an idempotency marker containing `task_id`, full `reviewed_sha`, verdict and review ID. Also publish a check/status tied to that SHA. Use only `APPROVE`, `REQUEST CHANGES`, or `BLOCK` as the structured verdict; malformed or conflicting verdicts are `BLOCK`. Claude does not submit a formal approval and cannot merge.
+7. **GPT triage (pilot):** GPT is invoked by the owner in ChatGPT and reads the PR, result comment/artifact, current head, checks, and Claude review. No OpenAI API key or unattended GPT workflow is added to the public repository in this pilot. Triage continues only when result SHA, review SHA, and current PR head all match.
+   - `REQUEST CHANGES`: GPT may draft a repair task; owner must review and set it READY.
+   - `BLOCK`, stale SHA, missing evidence, or scope expansion: stop.
+   - `APPROVE`: move to `OWNER_DECISION`; never merge automatically.
+8. **Owner merge:** immediately before merge, owner checks that current head still equals the reviewed SHA, required CI is green, the required human approval is present, and no unresolved review threads remain.
 
-Branches to `REPAIR_READY` only for actionable `REQUEST CHANGES`; to `BLOCKED` for stale SHA, absent CI/review evidence, scope expansion, or a policy violation; and to `STOP_REDESIGN` after two repair rounds.
+Comments are editable: triage must check the expected author, task/SHA marker, and that the comment has not been edited since creation; a malformed or changed artifact is `BLOCKED`. Do not use a result or review written into the code PR branch because that would change the head SHA being reviewed.
 
-Hard stops:
+## 6. State machine and stop conditions
 
-- Do not act on a task whose `base_sha` or allowed paths are missing or inconsistent.
-- Do not accept a review whose `reviewed_sha` differs from the current PR head.
-- No agent may push to `main`, merge a PR, edit live gates, use broker credentials, send real orders, or start a paid challenge.
-- No secrets or live-gate keys in task files, commits, environment files, or logs.
-- High-impact tasks require external design review before implementation and a separate independent review on the final SHA.
+`DRAFT → READY → CURSOR_RUNNING → PR_OPEN → CI_AND_CLAUDE_REVIEW → GPT_TRIAGE → OWNER_DECISION`
 
-## 6. Implementation phases
+Other states: `REPAIR_READY`, `STALE_REVIEW`, `BLOCKED`, `STOP_REDESIGN`.
 
-### Phase A — protocol-only pilot
+Stop conditions:
+- CI or review remains pending beyond the configured timeout (pilot default: 60 minutes).
+- PR closes, source branch disappears, owner removes `agent:ready`, or owner adds `agent:stop`.
+- Full SHA, actor, task file, result or review evidence is missing, malformed, edited, or mismatched.
+- More than one conflicting review exists for a SHA.
+- Any changed path is outside `allowed_paths`.
+- A task needs an unresolved owner decision, exceeds its run/API-cost budget, or requests a forbidden action.
+- After two repair rounds: Claude may review the final SHA, but no third repair task is created; transition to `STOP_REDESIGN`.
 
-Create and review the task/result/review Markdown templates and a short operator guide. Exercise the protocol manually on the PROP-01 specification task; do not add event triggers or credentials yet.
+The repair limit is derived from task history using `parent_task_id`; a new child task cannot reset it. A repair round is a Cursor run launched because of `REQUEST CHANGES` or failed CI. A stale-SHA rerun caused only by a base update is recorded but not counted as a repair round; it still requires a new review.
+
+## 7. Implementation phases
+
+### Phase A — protocol dry-run, no event triggers
+
+Create task/result/review templates and an operator guide. Run the workflow manually on one trivial, in-repo Markdown task with no external sources and exactly one allowed file. Exercise duplicate-event handling, stale-review rejection, out-of-scope diff rejection, owner stop label, malformed verdict handling, and repair-round cap with fixtures or a dry-run harness. Do not use PROP-01 here.
 
 ### Phase B — Cursor trigger
 
-After design review, add the narrowest GitHub trigger for one explicit `READY` task. Confirm duplicate events are idempotent, one task produces at most one run, and Cursor creates a draft PR from the declared base SHA.
+After SPEC acceptance and a separately reviewed workflow PR, enable only the owner-authorized task-label trigger. Verify the exact Cursor actor, API permissions, base SHA, deduplication, path-policy enforcement, and draft-PR behavior. No wildcards for bot actors.
 
-### Phase C — Claude review workflow
+### Phase C — Claude review
 
-Add a read-only Claude review trigger for draft PR updates. Publish a Markdown review keyed to the exact SHA outside the code PR head. Limit permissions and avoid `pull_request_target` unless a security review proves it necessary.
+After a separate external and independent review of the workflow PR, enable read-only PR-head review with explicit checkout and SHA assertion. Review results must stay outside the code PR head. Use no `pull_request_target` or untrusted comment trigger.
 
-### Phase D — GPT triage trigger
+### Phase D — GPT triage
 
-Configure a GitHub PR/review event to wake GPT, read the artifacts, validate SHA/CI/state, and create a repair task only for permitted findings. Owner approval remains required for merge and for high-impact scope changes.
+For the pilot, GPT remains owner-invoked via the ChatGPT GitHub connector and read-only. Any future unattended GPT trigger/API workflow requires its own reviewed design, separate credential/permission analysis, and owner acceptance.
 
-### Phase E — dry-run acceptance
+### Phase E — acceptance and second task
 
-Run a non-production workflow dry run with a documentation-only task. Confirm trigger, idempotency, exact-SHA review, stale-review rejection, repair cap, and owner-stop behavior before using it on PROP-01 code.
+Only after Phase A passes, use `PROP-01-RULEBOOK-AUDIT` as the second task. It is high-impact (propfirm rule semantics), requires its own external design review, official dated FTMO sources, and a final independent review. It does not authorize simulator code, empirical trading runs, paid challenges, or merge.
 
-## 7. Acceptance criteria
+## 8. Task and review artifact fields
 
-1. One eligible task triggers at most one Cursor run; duplicate deliveries do not duplicate commits or PRs.
-2. Every Cursor result and Claude review names the exact full SHA.
-3. GPT rejects a stale review if the PR head advanced after review.
-4. CI and review evidence are required before the owner gate.
-5. `REQUEST CHANGES` creates a bounded repair task; `BLOCK` stops; `APPROVE` never merges.
-6. After two repair rounds, automation stops for owner redesign.
-7. No live trading, broker credentials, paid challenge, production deployment, or automatic merge is reachable from the pilot.
-8. The only task used in the initial dry run is documentation-only.
+- **Task Markdown:** fields in §4; task author is the owner, or GPT proposes a draft for owner review.
+- **Cursor result comment/artifact:** `task_id`, full `base_sha`, full `implemented_sha`, changed files, test commands/results or `NOT RUN` with reason, CI URL/status, residual risks.
+- **Claude review comment/status:** `task_id`, full `reviewed_sha`, structured verdict, findings with severity and path/line evidence, scope checked, checks not performed, and review artifact ID.
+- **GPT triage record:** `task_id`, current head SHA, result SHA, reviewed SHA, CI evidence, SHA-match result, decision, parent/repair count, and owner gate.
 
-## 8. Required external review before implementation
+## 9. Acceptance criteria
 
-Ask Claude to review this design against the current `AGENTS.md`, `.cursor/rules/propfirm-alpha.mdc`, `.github/workflows/ci.yml`, Cursor Agent SDK/Cloud Agent capabilities, and Anthropic Claude Code GitHub Action capabilities. Request findings on privilege boundaries, event idempotency, SHA integrity, artifact publishing without changing the reviewed PR head, secret exposure, and whether the proposed first pilot stays documentation-only.
+1. Only a task file linked to an owner-labeled `agent:ready` issue can start one Cursor run; duplicate events create no duplicate run or PR.
+2. Cursor results and Claude reviews are stored outside the code PR head and name the full 40-character SHA they describe.
+3. The Claude job checks out and verifies `pull_request.head.sha`; it cannot silently review a merge commit or different SHA.
+4. GPT blocks if result/review/current-head SHAs differ, if CI is missing/failed, or if the artifact author/marker is invalid.
+5. Diff outside `allowed_paths` is blocked by CI, not just prompt instructions.
+6. A bot cannot merge before a human approval; ruleset and token permissions are verified before enabling triggers.
+7. `REQUEST CHANGES` produces only a proposed repair task; owner must set it READY. A third repair is always blocked.
+8. `BLOCK`, timeout, stop label, closed PR, malformed verdict, conflicting reviews, and budget exhaustion stop the workflow.
+9. The dry-run task is an in-repository trivial docs change with no external sources; PROP-01 is second.
+10. No broker credentials, live gates, unattended orders, paid challenge, production deploy, automatic merge, or API secret in the public repo is reachable from the pilot.
 
-Do not implement event-triggering workflows, add secrets, or grant write permissions until this design review is recorded and the owner accepts the SPEC/PLAN.
+## 10. First pilot task after dry-run acceptance
 
-## 9. First pilot task after the workflow design is approved
+First prove the loop using a single-file glossary task such as `docs/agent-loop/pilot-glossary.md`, with no external research and no product, account-risk, or strategy semantics. Keep `allowed_paths` to that exact file and do not merge until the owner approves.
 
-Use the reviewed XAUUSD research note as context only:
-
+After the dry-run passes, use the reviewed XAUUSD research note as context only for the second task:
 - Source: `quantresearch/work_files/XAUUSD_ML_LIQUIDITY_RESPONSE_RESEARCH_NOTE.md`
-- Source PR: #140, reviewed note commit `eb859efcc6cbec1b0ac13ca1c1f3bb3156e240b9`
-- The note is not a task file and must not be changed by this pilot.
+- Source PR #140, reviewed note commit `eb859efcc6cbec1b0ac13ca1c1f3bb3156e240b9`
 
-**Pilot task ID:** `PROP-01-RULEBOOK-AUDIT`  
+**Second task ID:** `PROP-01-RULEBOOK-AUDIT`  
 **Task type:** documentation/specification only; no simulator implementation in this round.
 
-Cursor should inspect the current account policy/simulator, verify FTMO Challenge 2-Step rules from dated official FTMO sources, and draft:
-
-1. A versioned rulebook/source matrix with product, phase, effective/check date, exact official URLs, reset timezone/DST semantics, and unresolved boundary cases.
-2. An audit of existing QuantMetrics account simulators against those rules.
-3. A deterministic simulator SPEC/PLAN with state transitions and boundary scenarios, without changing code, tests, production configuration, risk guards, or live gates.
-
-The task must stop if account/product semantics are ambiguous or official evidence is insufficient. Claude reviews the SPEC/PLAN before any simulator implementation. Account type/platform/currency should be recorded as inputs or unresolved dimensions; do not silently select them or infer rules from 1-Step, Futures, or Instant products.
+Cursor should inspect the current account policy/simulator, verify FTMO Challenge 2-Step rules from dated official FTMO sources, and draft a source matrix, existing-simulator audit, and deterministic simulator SPEC/PLAN with state transitions and boundary scenarios. Record product phase and unresolved account/platform/currency dimensions. Stop if official evidence or semantics are ambiguous; do not infer rules from 1-Step, Futures, or Instant products.
