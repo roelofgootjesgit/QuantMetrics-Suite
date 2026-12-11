@@ -1,0 +1,1 @@
+Temporary fixture to verify the required agent-path-policy gate. This branch is not intended for merge.
