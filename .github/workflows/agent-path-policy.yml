@@ -20,12 +20,12 @@ jobs:
   agent-path-policy:
     name: agent-path-policy
     runs-on: ubuntu-latest
-    # Fork PRs: still metadata-only, but never expose secrets (none configured).
     steps:
-      - name: Checkout PR base SHA only
+      - name: Checkout PR base SHA only (full history for ancestor checks)
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Setup Python
@@ -33,7 +33,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Fetch changed filenames via Pull Request Files API
+      - name: Fetch changed path metadata via Pull Request Files API
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -41,10 +41,10 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          # Metadata only: filename field. No patches, no file contents, no head checkout.
+          # Metadata only: filename + previous_filename (renames). No patches/contents/head checkout.
           gh api --paginate \
             "repos/${REPO}/pulls/${PR_NUMBER}/files" \
-            --jq 'map({filename})' > /tmp/pr_files_pages.jsonl
+            --jq 'map({filename, previous_filename})' > /tmp/pr_files_pages.jsonl
           python - <<'PY'
           import json, os, pathlib, sys
           expected = int(os.environ["EXPECTED_COUNT"])
@@ -66,11 +66,17 @@ jobs:
                   if not isinstance(fn, str) or not fn.strip():
                       print("malformed filename", file=sys.stderr)
                       sys.exit(1)
-                  # Consume only filename; drop patch/status/etc.
-                  files.append({"filename": fn})
+                  entry = {"filename": fn}
+                  prev = item.get("previous_filename")
+                  if prev is not None:
+                      if not isinstance(prev, str) or not prev.strip():
+                          print("malformed previous_filename", file=sys.stderr)
+                          sys.exit(1)
+                      entry["previous_filename"] = prev
+                  files.append(entry)
           if len(files) != expected:
               print(
-                  f"incomplete Files API result: got {len(files)} filenames, "
+                  f"incomplete Files API result: got {len(files)} entries, "
                   f"changed_files={expected}",
                   file=sys.stderr,
               )
@@ -78,7 +84,7 @@ jobs:
           pathlib.Path("/tmp/pr_filenames.json").write_text(
               json.dumps(files), encoding="utf-8"
           )
-          print(f"collected {len(files)} filenames (filename field only)")
+          print(f"collected {len(files)} Files API entries (filename/previous_filename only)")
           PY
 
       - name: Resolve task metadata (not PR author identity)
@@ -86,14 +92,16 @@ jobs:
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_LABELS: ${{ toJson(github.event.pull_request.labels) }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           set -euo pipefail
           python - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, os, re, sys
+          import json, os, re
           body = os.environ.get("PR_BODY") or ""
           labels = json.loads(os.environ.get("PR_LABELS") or "[]")
           label_names = {str(x.get("name") or "") for x in labels if isinstance(x, dict)}
           has_label = "agent:task" in label_names
+          head_ref = (os.environ.get("HEAD_REF") or "").strip()
           m = re.search(r"<!--\s*agent-loop:task\b([^>]*)-->", body, re.I)
           task_id = ""
           if m:
@@ -102,10 +110,11 @@ jobs:
                   task_id = am.group(1).strip()
           print(f"has_agent_task_label={'true' if has_label else 'false'}")
           print(f"task_id={task_id}")
-          # Note: PR user.login / event actor are intentionally unused for classification.
+          print(f"head_ref={head_ref}")
+          # PR user.login / event actor intentionally unused.
           # Phase A: Cursor commits may appear under the owner account.
+          # cursor/* head.ref is a metadata signal that tightens policy (allowlist), never loosens denylist.
           PY
-          # Persist body for the checker (marker parse); do not interpolate into shell.
           python - <<'PY'
           import os, pathlib
           pathlib.Path("/tmp/pr_body.txt").write_text(os.environ.get("PR_BODY") or "", encoding="utf-8")
@@ -116,10 +125,10 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           TASK_ID: ${{ steps.meta.outputs.task_id }}
           HAS_LABEL: ${{ steps.meta.outputs.has_agent_task_label }}
+          HEAD_REF: ${{ steps.meta.outputs.head_ref }}
           EXPECTED_COUNT: ${{ github.event.pull_request.changed_files }}
         run: |
           set -euo pipefail
-          # PR body is read from /tmp/pr_body.txt via --pr-body-file (no shell interpolation).
           ARGS=(
             python scripts/ci/check_agent_pr_paths.py
             --mode auto
@@ -127,13 +136,29 @@ jobs:
             --expected-count "${EXPECTED_COUNT}"
             --pr-base-sha "${PR_BASE_SHA}"
             --pr-body-file /tmp/pr_body.txt
+            --head-ref "${HEAD_REF}"
+            --git-cwd .
           )
           if [ "${HAS_LABEL}" = "true" ]; then
             ARGS+=(--has-agent-task-label)
           fi
-          if [ -n "${TASK_ID}" ]; then
-            ARGS+=(--task-id "${TASK_ID}")
-            MANIFEST="docs/agent-loop/tasks/${TASK_ID}.md"
+          # Resolve task_id for manifest path only after validating via checker inputs.
+          # If marker/label/cursor/* require a task, checker fails closed without a valid ID.
+          EFFECTIVE_TASK_ID="${TASK_ID}"
+          if [ -z "${EFFECTIVE_TASK_ID}" ] && [[ "${HEAD_REF}" == cursor/* || "${HAS_LABEL}" == "true" ]]; then
+            # task_id must come from marker/--task-id; leave empty so checker errors clearly
+            true
+          fi
+          if [ -n "${EFFECTIVE_TASK_ID}" ]; then
+            case "${EFFECTIVE_TASK_ID}" in
+              [A-Z0-9]*) ;;
+              *)
+                echo "agent-path-policy: FAIL — invalid task_id before path join" >&2
+                exit 1
+                ;;
+            esac
+            ARGS+=(--task-id "${EFFECTIVE_TASK_ID}")
+            MANIFEST="docs/agent-loop/tasks/${EFFECTIVE_TASK_ID}.md"
             if [ ! -f "${MANIFEST}" ]; then
               echo "agent-path-policy: FAIL — manifest missing on base: ${MANIFEST}" >&2
               exit 1

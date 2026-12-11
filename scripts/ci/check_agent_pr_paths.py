@@ -1,23 +1,32 @@
 #!/usr/bin/env python3
 """Fail-closed agent PR path-policy checker (PHASE-B-001).
 
-Trusted inputs only: changed filenames (metadata), task manifest text from the
-PR *base* SHA, and declared linkage fields. Never reads PR-head file contents,
-patches, or diffs.
+Trusted inputs only: changed-path metadata (filename + previous_filename),
+task manifest text from the PR *base* tree, and declared linkage fields.
+Never reads PR-head file contents, patches, or diffs.
+
+Policy:
+  1. Hard denylist applies to **every** PR (signals cannot loosen it).
+  2. Agent signals (task marker, agent:task label, head.ref starting with
+     ``cursor/``) additionally require a base-tree task manifest and
+     ``allowed_paths`` enforcement. Signals may only make policy stricter.
+  3. Classification never uses PR ``user.login`` / event actor (Phase A:
+     Cursor commits may appear under the owner account).
 
 Exit codes:
-  0 — pass (non-agent PR skipped, or agent PR within policy)
-  1 — fail closed (deny, missing/invalid metadata, incomplete file list)
+  0 — pass
+  1 — fail closed
 """
 from __future__ import annotations
 
 import argparse
 import json
 import re
+import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Iterable, Sequence
+from typing import Any, Sequence
 
 DENY_PREFIXES: tuple[str, ...] = (
     ".github/",
@@ -57,7 +66,6 @@ ALLOWED_PATHS_BLOCK_RE = re.compile(
 )
 BASE_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 
-# Soft upper bound; oversized lists fail closed (DoS / truncation risk).
 MAX_CHANGED_FILES = 500
 
 
@@ -129,6 +137,13 @@ def parse_task_id_from_marker(text: str) -> str | None:
     return tid
 
 
+def validate_task_id(task_id: str) -> str:
+    tid = str(task_id or "").strip()
+    if not TASK_ID_RE.match(tid):
+        raise PathPolicyError(f"invalid task_id: {tid!r}")
+    return tid
+
+
 def parse_task_manifest(text: str, *, expect_task_id: str | None = None) -> TaskManifest:
     if not text or not str(text).strip():
         raise PathPolicyError("empty task manifest")
@@ -142,8 +157,7 @@ def parse_task_manifest(text: str, *, expect_task_id: str | None = None) -> Task
     task_id = fields.get("task_id")
     if not task_id:
         raise PathPolicyError("manifest missing task_id")
-    if not TASK_ID_RE.match(task_id):
-        raise PathPolicyError(f"invalid task_id: {task_id!r}")
+    task_id = validate_task_id(task_id)
     if expect_task_id is not None and task_id != expect_task_id:
         raise PathPolicyError(
             f"manifest task_id {task_id!r} != expected {expect_task_id!r}"
@@ -170,8 +184,32 @@ def parse_task_manifest(text: str, *, expect_task_id: str | None = None) -> Task
     return TaskManifest(task_id=task_id, base_sha=base_sha, allowed_paths=tuple(allowed))
 
 
-def validate_changed_filenames(
-    filenames: Sequence[str],
+def load_files_api_entries(path: Path) -> list[dict[str, Any]]:
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, list):
+        raise PathPolicyError("filenames JSON must be a list")
+    out: list[dict[str, Any]] = []
+    for item in raw:
+        if isinstance(item, str):
+            out.append({"filename": item})
+            continue
+        if not isinstance(item, dict) or "filename" not in item:
+            raise PathPolicyError("malformed Files API entry")
+        fn = item.get("filename")
+        if not isinstance(fn, str) or not fn.strip():
+            raise PathPolicyError("malformed filename")
+        entry: dict[str, Any] = {"filename": fn}
+        prev = item.get("previous_filename")
+        if prev is not None:
+            if not isinstance(prev, str) or not prev.strip():
+                raise PathPolicyError("malformed previous_filename")
+            entry["previous_filename"] = prev
+        out.append(entry)
+    return out
+
+
+def paths_from_entries(
+    entries: Sequence[dict[str, Any]],
     *,
     expected_count: int | None,
 ) -> list[str]:
@@ -182,184 +220,188 @@ def validate_changed_filenames(
             raise PathPolicyError(
                 f"changed_files count {expected_count} exceeds hard cap {MAX_CHANGED_FILES}"
             )
-        if len(filenames) != expected_count:
+        if len(entries) != expected_count:
             raise PathPolicyError(
-                f"filename list length {len(filenames)} != changed_files={expected_count} "
-                "(incomplete pagination or malformed Files API response)"
+                f"Files API entry count {len(entries)} != changed_files={expected_count} "
+                "(incomplete pagination or malformed response)"
             )
-    if len(filenames) > MAX_CHANGED_FILES:
+    if len(entries) > MAX_CHANGED_FILES:
         raise PathPolicyError(
-            f"filename list length {len(filenames)} exceeds hard cap {MAX_CHANGED_FILES}"
+            f"Files API entry count {len(entries)} exceeds hard cap {MAX_CHANGED_FILES}"
         )
-    out: list[str] = []
+
+    paths: list[str] = []
     seen: set[str] = set()
-    for raw in filenames:
-        if not isinstance(raw, str) or not raw.strip():
-            raise PathPolicyError("malformed filename entry (empty/non-string)")
-        n = normalize_path(raw)
-        if n in seen:
-            continue
-        seen.add(n)
-        out.append(n)
-    return out
+    for entry in entries:
+        for key in ("filename", "previous_filename"):
+            raw = entry.get(key)
+            if raw is None:
+                continue
+            n = normalize_path(str(raw))
+            if not n:
+                raise PathPolicyError(f"malformed {key}")
+            if n not in seen:
+                seen.add(n)
+                paths.append(n)
+    return paths
 
 
-def evaluate_agent_paths(
-    filenames: Sequence[str],
-    *,
-    allowed_paths: Sequence[str],
-) -> None:
-    denied = [p for p in filenames if is_denied_path(p)]
+def evaluate_denylist(paths: Sequence[str]) -> None:
+    denied = [p for p in paths if is_denied_path(p)]
     if denied:
         raise PathPolicyError(
-            "hard denylist hit (cannot be overridden by allowed_paths): "
+            "hard denylist hit (cannot be overridden by allowed_paths or missing agent markers): "
             + ", ".join(denied)
         )
-    outside = [p for p in filenames if not path_allowed(p, allowed_paths)]
+
+
+def evaluate_allowlist(paths: Sequence[str], allowed_paths: Sequence[str]) -> None:
+    outside = [p for p in paths if not path_allowed(p, allowed_paths)]
     if outside:
         raise PathPolicyError(
             "paths outside task allowed_paths: " + ", ".join(outside)
         )
 
 
-def load_filenames_json(path: Path) -> list[str]:
-    raw = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(raw, list):
-        raise PathPolicyError("filenames JSON must be a list")
-    out: list[str] = []
-    for item in raw:
-        if isinstance(item, str):
-            out.append(item)
-        elif isinstance(item, dict) and "filename" in item:
-            # Files API objects: consume only filename
-            fn = item.get("filename")
-            if not isinstance(fn, str):
-                raise PathPolicyError("Files API object missing string filename")
-            out.append(fn)
-        else:
-            raise PathPolicyError("malformed filenames JSON entry")
-    return out
+def assert_manifest_base_is_ancestor(
+    manifest_base_sha: str,
+    pr_base_sha: str,
+    *,
+    git_cwd: Path,
+) -> None:
+    if not BASE_SHA_RE.match(manifest_base_sha) or not BASE_SHA_RE.match(pr_base_sha):
+        raise PathPolicyError("base SHAs must be full 40-char lowercase hex")
+    if manifest_base_sha == pr_base_sha:
+        # Equal is a valid ancestor relationship, but a manifest committed *after*
+        # that SHA cannot exist in that exact tree. Callers that need the file
+        # present should use a descendant PR base; equality is still accepted
+        # only when the file exists (workflow checks existence separately).
+        return
+    proc = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", manifest_base_sha, pr_base_sha],
+        cwd=str(git_cwd),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise PathPolicyError(
+            f"manifest base_sha {manifest_base_sha} is not an ancestor of "
+            f"PR base {pr_base_sha} (stale/mismatched task base)"
+        )
+
+
+def agent_signals_present(
+    *,
+    explicit_task_id: str | None,
+    pr_body: str,
+    has_agent_task_label: bool,
+    head_ref: str | None,
+) -> bool:
+    if explicit_task_id or parse_task_id_from_marker(pr_body) or has_agent_task_label:
+        return True
+    ref = (head_ref or "").strip()
+    return ref.startswith("cursor/")
+
+
+def resolve_task_id(
+    *,
+    explicit_task_id: str | None,
+    pr_body: str,
+    has_agent_task_label: bool,
+    head_ref: str | None,
+    require_agent: bool,
+) -> str | None:
+    marker_id = parse_task_id_from_marker(pr_body)
+    signals = agent_signals_present(
+        explicit_task_id=explicit_task_id,
+        pr_body=pr_body,
+        has_agent_task_label=has_agent_task_label,
+        head_ref=head_ref,
+    )
+    if not signals and not require_agent:
+        return None
+    tid = explicit_task_id or marker_id
+    if not tid:
+        raise PathPolicyError(
+            "agent task signal present (marker/label/cursor/* branch) but task_id missing; "
+            "do not infer from PR author / user.login"
+        )
+    return validate_task_id(tid)
 
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument(
         "--mode",
-        choices=("agent", "auto", "non-agent"),
+        choices=("auto", "agent"),
         default="auto",
-        help="agent=enforce policy; non-agent=skip; auto=detect via marker/label signal",
+        help="auto=denylist always + allowlist when agent signals; agent=require signals",
     )
-    p.add_argument(
-        "--filenames-json",
-        type=Path,
-        help="JSON list of filenames or Files API objects (filename only used)",
-    )
-    p.add_argument(
-        "--filename",
-        action="append",
-        default=[],
-        help="Changed filename (repeatable)",
-    )
+    p.add_argument("--filenames-json", type=Path, help="Files API JSON list")
+    p.add_argument("--filename", action="append", default=[], help="Changed filename")
     p.add_argument(
         "--expected-count",
         type=int,
         default=None,
-        help="PR changed_files count; must match filename list length",
+        help="PR changed_files count; must match Files API entry count",
     )
+    p.add_argument("--task-id", default=None, help="Task ID from run metadata")
+    p.add_argument("--pr-body", default="", help="PR body text")
+    p.add_argument("--pr-body-file", type=Path, default=None)
+    p.add_argument("--has-agent-task-label", action="store_true")
     p.add_argument(
-        "--task-id",
+        "--head-ref",
         default=None,
-        help="Task ID from owner/run metadata (not from PR author identity)",
+        help="pull_request.head.ref (cursor/* is an agent signal; not author identity)",
     )
+    p.add_argument("--manifest-file", type=Path)
+    p.add_argument("--pr-base-sha", default=None)
     p.add_argument(
-        "--pr-body",
-        default="",
-        help="PR body text (for <!-- agent-loop:task ... --> marker only)",
-    )
-    p.add_argument(
-        "--pr-body-file",
+        "--git-cwd",
         type=Path,
         default=None,
-        help="Read PR body from file (preferred; avoids shell interpolation)",
-    )
-    p.add_argument(
-        "--has-agent-task-label",
-        action="store_true",
-        help="True when PR has label agent:task (metadata signal)",
-    )
-    p.add_argument(
-        "--manifest-file",
-        type=Path,
-        help="Task manifest path read from trusted base checkout",
-    )
-    p.add_argument(
-        "--pr-base-sha",
-        default=None,
-        help="github.event.pull_request.base.sha (full 40-char)",
+        help="Repo cwd for ancestor checks (base checkout)",
     )
     return p
-
-
-def resolve_task_id(
-    *,
-    mode: str,
-    explicit_task_id: str | None,
-    pr_body: str,
-    has_agent_task_label: bool,
-) -> str | None:
-    marker_id = parse_task_id_from_marker(pr_body)
-    if mode == "non-agent":
-        return None
-    if mode == "agent":
-        tid = explicit_task_id or marker_id
-        if not tid:
-            raise PathPolicyError(
-                "agent mode requires task_id via --task-id or PR body marker "
-                "(do not infer from PR author / user.login)"
-            )
-        return tid
-    # auto
-    if explicit_task_id or marker_id or has_agent_task_label:
-        tid = explicit_task_id or marker_id
-        if not tid:
-            raise PathPolicyError(
-                "agent:task label present but task_id missing "
-                "(provide marker or --task-id; never use PR author identity)"
-            )
-        return tid
-    return None
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
-        names: list[str] = list(args.filename)
+        entries: list[dict[str, Any]] = [{"filename": f} for f in args.filename]
         if args.filenames_json is not None:
-            names.extend(load_filenames_json(args.filenames_json))
-        filenames = validate_changed_filenames(
-            names, expected_count=args.expected_count
-        )
+            entries.extend(load_files_api_entries(args.filenames_json))
+        paths = paths_from_entries(entries, expected_count=args.expected_count)
+
+        # 1) Denylist always — markers/labels cannot skip this.
+        evaluate_denylist(paths)
 
         pr_body = args.pr_body or ""
         if args.pr_body_file is not None:
             pr_body = args.pr_body_file.read_text(encoding="utf-8")
+
+        if args.task_id:
+            validate_task_id(args.task_id)
+
         task_id = resolve_task_id(
-            mode=args.mode,
             explicit_task_id=args.task_id,
             pr_body=pr_body,
             has_agent_task_label=bool(args.has_agent_task_label),
+            head_ref=args.head_ref,
+            require_agent=(args.mode == "agent"),
         )
         if task_id is None:
             print(
-                "agent-path-policy: SKIP — not an agent task PR "
-                "(no task marker / agent:task label / --task-id). "
+                f"agent-path-policy: PASS denylist-only files={len(paths)} "
+                "(no agent signals; allowlist not applied). "
                 "Phase A note: PRs may open under the owner account; "
-                "classification uses task/run metadata only."
+                "classification uses task/run metadata / cursor/* ref only."
             )
             return 0
 
         if args.manifest_file is None:
-            raise PathPolicyError("agent task PR requires --manifest-file from base SHA")
+            raise PathPolicyError("agent task PR requires --manifest-file from base tree")
         if not args.manifest_file.is_file():
             raise PathPolicyError(
                 f"task manifest not found on base: {args.manifest_file}"
@@ -368,19 +410,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.manifest_file.read_text(encoding="utf-8"),
             expect_task_id=task_id,
         )
-        if args.pr_base_sha:
-            if not BASE_SHA_RE.match(args.pr_base_sha):
-                raise PathPolicyError("pr-base-sha must be full 40-char lowercase hex")
-            if args.pr_base_sha != manifest.base_sha:
-                raise PathPolicyError(
-                    f"stale/mismatched base_sha: PR base {args.pr_base_sha} != "
-                    f"manifest {manifest.base_sha}"
-                )
+        if not args.pr_base_sha or not BASE_SHA_RE.match(args.pr_base_sha):
+            raise PathPolicyError("agent mode requires --pr-base-sha (full 40-char)")
+        git_cwd = args.git_cwd or Path.cwd()
+        assert_manifest_base_is_ancestor(
+            manifest.base_sha, args.pr_base_sha, git_cwd=git_cwd
+        )
 
-        evaluate_agent_paths(filenames, allowed_paths=manifest.allowed_paths)
+        evaluate_allowlist(paths, manifest.allowed_paths)
         print(
             f"agent-path-policy: PASS task_id={manifest.task_id} "
-            f"files={len(filenames)} base_sha={manifest.base_sha}"
+            f"files={len(paths)} manifest_base_sha={manifest.base_sha} "
+            f"pr_base_sha={args.pr_base_sha}"
         )
         return 0
     except PathPolicyError as exc:
