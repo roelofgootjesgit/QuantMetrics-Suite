@@ -3,7 +3,7 @@
 **Status:** RESEARCH ONLY — geen edge-claim; geen productie-/standaardconfig-wijziging.  
 **Datum (Europe/Amsterdam):** 2026-12-11  
 **Bron:** repository-inspectie (geen tests uitgevoerd; geen runtime-wijzigingen in die sessie).  
-**Doel van dit bestand:** Claude / agents kunnen dit dossier **direct uit git** lezen als startcontext voor implementatie.
+**Doel van dit bestand:** Claude / agents kunnen dit dossier **direct uit git** lezen als startcontext voor preregistratie.
 
 **Harde constraints (owner / AGENTS.md):**
 - QuantAnalytics blijft read-only.
@@ -11,13 +11,13 @@
 - Geen wijziging van bestaande strategie of standaardconfig (`xauusd.yaml`, `default.yaml`, production SQE).
 - Geen `live --real` / broker-credentials / live-gate env keys.
 - SIE blijft ON_HOLD.
-- Master §13: geen ML vóór gevalideerde eenvoudige baseline; ADR-001 / M0.5 blokkeren PROP-03.
+- Master §13: geen ML vóór gevalideerde eenvoudige baseline. PROP-03 blijft geblokkeerd; M0.5 Slice A is gemerged, Slice B en PIT Gate A zijn nog geblokkeerd (zie §5).
 
 ---
 
 ## Verdict (kort)
 
-Er bestaat **geen** “XAUUSD ML Liquidity-Response System” in de repo. Closest stack: SQE/`LiquiditySweep` + NY-sweep engines + EXP-004 (REJECT). ML-implementatie is governance-technisch **BLOCKED** tot M0.5 + interpretable baseline. Eerste veilige stap = preregistratie + EXP-dossier (additief), geen ML-code.
+Er bestaat **geen** “XAUUSD ML Liquidity-Response System” in de repo. Closest stack: SQE/`LiquiditySweep` + NY-sweep engines + de experimentele voorloper EXP-004. EXP-004 heeft tegenstrijdige historische statussen en een zwakke, niet-negatieve aligned herrun; zie §4. ML-implementatie is governance-technisch **BLOCKED** tot de vereiste data-/PIT-gates en een interpretable baseline zijn afgehandeld. Eerste stap is preregistratie na de expliciete volgordekeuze in §6; geen ML-code.
 
 ---
 
@@ -30,7 +30,7 @@ Documentatie: `quantbuild/docs/IMPLEMENTING_NEW_STRATEGIES.md`, `quantbuild/docs
 | Pad | Definitie | Kernbestanden / functies |
 |-----|-----------|---------------------------|
 | **SQE (default)** | YAML `strategy:` + ICT-modules → `run_sqe_conditions` | `quantbuild/src/quantbuild/strategies/sqe_xauusd.py` — `get_sqe_default_config`, `_compute_modules_once`, `run_sqe_conditions`; modules o.a. `strategy_modules/ict/liquidity_sweep.py` (`LiquiditySweepModule.calculate`) |
-| **Dedicated engine** | `backtest.engine: <naam>` in `run_backtest` | `quantbuild/src/quantbuild/backtest/engine.py` (`run_backtest`, routing ~494+); `ny_sweep_reversion_engine.py`, `ny_sweep_failure_reclaim_engine.py`, `bb_only_engine.py`, `macd_only_engine.py` |
+| **Dedicated engine** | `backtest.engine: <naam>` in `run_backtest` | Router: `quantbuild/src/quantbuild/backtest/engine.py`; dedicated engines staan onder `quantbuild/src/quantbuild/strategies/` (o.a. `ny_sweep_reversion_engine.py`, `ny_sweep_failure_reclaim_engine.py`, `bb_only_engine.py`, `macd_only_engine.py`). |
 | **Script / research** | eigen orchestratie | `quantbuild/scripts/`, `quantbuild/src/quantbuild/research/sweep_m5_xauusd.py` |
 
 ### Module- en besluitcontract
@@ -63,11 +63,11 @@ signal_detected → signal_evaluated → risk_guard_decision → trade_action
 | Fetch | `quantbuild/scripts/fetch_dukascopy_xauusd.py` | Spot XAUUSD research |
 | Source policy | `quantbuild/src/quantbuild/io/research_source_policy.py` | Fail-closed: geen yfinance/GC=F als XAUUSD spot (DATA-002 I3) |
 | Timezone | `quantbuild/src/quantbuild/io/timezone_canon.py` | UTC-naive canon |
-| Backtest hub | `quantbuild/src/quantbuild/backtest/engine.py` — `run_backtest`, `_simulate_trade`, `_simulate_trade_price_levels` | Canonical public API per ADR-001 (niet causal-certified) |
+| Backtest hub | `quantbuild/src/quantbuild/backtest/engine.py` — `run_backtest`, `_simulate_trade`, `_simulate_trade_price_levels` | Canonical public API per ADR-001, maar niet causal-certified. De hub heeft geen trade-tijdslimiet per event, opent op de signaalbar-close (`close_arr[i]`) en modelleert geen spread, commissie of slippage. |
 | Regime | `quantbuild/src/quantbuild/strategy_modules/regime/detector.py` + YAML `regime_profiles` | TREND / EXPANSION / COMPRESSION |
 | Sessions | `quantbuild/src/quantbuild/data/sessions.py` | Session filters |
-| Kosten (partiël) | `broker.mock_spread`; half-spread in NY-failure-reclaim; spread-guards in BB/MACD | Geen volledige bid/ask + commissie/swap-laag |
-| Risico | YAML `risk:*`; `execution/live_runner.py` guards; `execution/portfolio_heat.py`; `account_lifecycle.py` / `pass_accelerator.py` | Guards **deterministisch** houden |
+| Kosten (beperkt; buiten de hub) | `broker.mock_spread`; half-spread in NY-failure-reclaim; spread-guards in BB/MACD | Dit zijn beperkte proxies in specifieke engines; `run_backtest`-hub modelleert geen spread, commissie of slippage. Geen volledige bid/ask-, commissie-, swap- en slippage-laag. |
+| Risico | YAML `risk:*`; `execution/live_runner.py` guards; `execution/portfolio_heat.py`; `account_lifecycle.py` / `pass_accelerator.py` | Guards **deterministisch** houden. `pass_accelerator.py` schaalt risico op; dat is geen bewijs voor alpha (master §13). |
 | Metrics | `quantbuild/src/quantbuild/backtest/metrics.py`, `export/trade_r_series.py` | Per-trade R voor research |
 | Causaliteitshulp | `quantbuild/src/quantbuild/testing/truncation_harness.py` | M0.5-richting |
 
@@ -125,7 +125,7 @@ Canonieke rollen: `docs/SYSTEM_CANONICAL_STRUCTURE.md`.
 | `strategies/sqe_xauusd.py` + `configs/xauusd.yaml` / `configs/experiments/sqe_xauusd_deconstruct_2026/*` | Liquidity-pillar + combo gates |
 | `strategy_modules/ict/liquidity_sweep.py` | Causale swing-sweep (`shift(1)`); flag op reversal-bar |
 | `strategies/ny_sweep_*_engine.py` + `configs/experiments/ny_sweep_reversion/*` | Dedicated liquidity-response keten + QuantLog-pariteit |
-| `research/sweep_m5_xauusd.py` + `experiments/EXP-004/` | PDH/PDL M5 sweep → **REJECT** (negatieve expectancy) |
+| `research/sweep_m5_xauusd.py` + `experiments/EXP-004/` | PDH/PDL M5 sweep; `experiment.json` vermeldt `academic_status: REJECT`, terwijl `VERDICT.md` en `results_manifest.json` `VALIDATION_REQUIRED` vermelden. Pre-herrun uitkomsten waren ongeldig door verkeerde bar-alignment (37/37 in 2024 en 27/27 in 2025). De aligned herrun van 2026-05-16 gaf H1 n=148, expectancy +0,03R en PF 1,06: zwak, maar niet negatief. REJ-006 dateert van vóór die herrun; reconciliatie is een open punt voor Roelof. Historische records niet aanpassen. |
 | `experiments/EXP-SQE-XAUUSD-DECON-2026/` | Deconstructie; `combo=3` ≈ 0 fills; VALIDATION_REQUIRED |
 | HYP-002 / `ny_sweep_failure_reclaim` configs | Closest “response after sweep/failure” research pipeline |
 | GitHub #111 (PROP-03), #131 (DATA-001 M1), #133 (DATA-002 provenance) | Geen ML tot baseline; data-gates |
@@ -136,11 +136,11 @@ Canonieke rollen: `docs/SYSTEM_CANONICAL_STRUCTURE.md`.
 
 ## 5. Look-ahead-, datalek- en uitvoeringsrisico’s
 
-1. **ADR-001 / M0.5:** bekende look-ahead (o.a. `center=True` pivots elders); historische EXP’s deels **UNVERIFIED_LOOKAHEAD**; PROP-03 (#111) **BLOCKED** tot M0.5 merged + validated.
-2. **Fills:** OHLC mid/close-entry; bij SL+TP in dezelfde bar wint SL eerst in `_simulate_trade` — intrabar-ambiguïteit blijft; OHLC mid ≠ executable bid/ask (master §13).
-3. **LiquiditySweep:** bevestiging op reversal-bar binnen `reversal_candles` — riskant als entry die bar als “bekend vóór close” behandelt.
-4. **HTF/regime:** H1→M15 alignment / ffill in ADR als **UNVERIFIED**.
-5. **ML (nog niet gebouwd):** label leakage, overlapping train/test events, multiple testing, feature availability alleen na bar-close.
+1. **M0.5 / PIT:** M0.5 Slice A is gemerged; Slice B blijft geblokkeerd door HTF-`ffill` en B-DATA-001 (bar-timestampsemantiek), en PIT Gate A blijft geblokkeerd. `center=True`-pivot-look-ahead staat volgens de inspectie niet meer in `quantbuild/src`; schrijf dit niet op als actuele codebevinding. Zie `docs/plans/ISSUE_127_M05_DTA_AUDIT.md` en `docs/plans/ISSUE_127_M05_SLICE_A_EVIDENCE.md`.
+2. **Fills:** de hub opent op de close van de signaalbar en test exits vanaf latere bars; de eerstvolgende uitvoerbare entryprijs wordt dus niet gemodelleerd. Bij SL+TP in dezelfde bar wint SL eerst in `_simulate_trade`, maar intrabar-ambiguïteit blijft. OHLC-mid is geen uitvoerbare bid/ask-prijs (master §13).
+3. **LiquiditySweep-timing:** de `LiquiditySweep`-vlag is volgens de inspectie causaal (`shift(1)`; de vlag op bar j gebruikt bars i..j). Het risico is een entry vóór de close van bevestigingsbar j; de beslissing mag die barinformatie pas na de close gebruiken.
+4. **HTF/regime:** H1→M15-`ffill` en de beschikbaarheidstijd blijven geblokkeerd tot de timestampconventie is geattesteerd (`index_semantics`: bar-open of bar-close) en B-DATA-001/PIT Gate A zijn opgelost.
+5. **ML (nog niet gebouwd):** label leakage, overlappende train/test-events en multiple testing. Leg voor elke feature `available_at` vast en vereis `available_at <= decision_at`; bepaal dit mede op basis van expliciete bar-timestampsemantiek.
 6. **Kostenonderschatting** zonder realistische spread/slippage → valse expectancy.
 7. **Live/broker:** niet starten in agent-sessies; risk guards niet stochastic maken.
 
@@ -150,11 +150,23 @@ Canonieke rollen: `docs/SYSTEM_CANONICAL_STRUCTURE.md`.
 
 **Niet:** ML-model, nieuwe `backtest.engine`, wijziging risk guards, QuantAnalytics, live/broker, default/production configs.
 
-**Wel — Stap 0 (governance-only, additief):**
+**Volgorde t.o.v. het werkplan — besluit van Roelof vereist:**
 
-1. Locked preregistratie (`pre_registration_status: locked_before_run`, `pre_registration_valid: true`) voor een **interpretable** (niet-ML) null- of liquidity-response baseline — H0/H1, α, `minimum_n`, effect floor, datawindow, stopregels.
-2. Nieuw dossier `quantresearch/experiments/EXP-XAU-LIQ-RESP-BASE-*/` + `planned` record in `quantresearch/registry/experiments.json`.
-3. Later (aparte stap): **eigen** YAML onder `quantbuild/configs/experiments/<nieuw>/` via `extends` — geen touch van `xauusd.yaml` / `default.yaml` / production SQE.
+`XAUUSD_ML_Liquidity_Response_Workplan.md` v1.0 zet PROP-01 (FTMO-regels) en PROP-02 (data en uitvoering/kosten) vóór preregistratie (Fase 3). Kies daarom expliciet één route:
+
+- **Werkplan-volgorde (aanbevolen):** eerst PROP-01 en PROP-02 afronden; daarna preregistratie en baselineplan vastzetten.
+- **Verkennende gross-only route:** eerst een preregistratie voor een expliciet `GROSS_ONLY` verkennende baseline. Die uitkomst mag niet gelden als netto-vergelijking, edgebewijs, acceptatie van criterium 1 of FTMO-bewijs.
+
+**Status: OPEN — Roelof moet de volgorde kiezen.** Deze note kiest niet namens hem.
+
+**Wel — Stap 0 (governance-only, additief; na bovenstaande keuze):**
+
+1. Preregistreer vóór een empirische run een **interpretable** (niet-ML) null- of liquidity-response baseline — H0/H1, α, `minimum_n`, effect floor, datawindow en stopregels. Leg ook `datasource`, instrumentlabel, tijdzone en `index_semantics` vast (timestamp op bar-open of bar-close). Pas de fail-closed source policy toe: geen `GC=F`/yfinance alsof dit XAUUSD-spot is.
+2. Leg in dezelfde preregistratie de maximale tradehorizon/tijdslimiet, entry op de eerstvolgende uitvoerbare prijs (bij OHLC-data: vooraf gekozen volgende-barregel), en de kostenaanname vast. De hub ondersteunt die uitvoeringsaannames momenteel niet; als die hiaten niet worden opgelost, label de run `GROSS_ONLY`.
+3. Maak daarna een dossier `quantresearch/experiments/EXP-XAU-LIQ-RESP-BASE-*/` met een `planned` record in `quantresearch/registry/experiments.json`; lock de preregistratie alleen nadat alle verplichte velden en gekozen route zijn gevalideerd.
+4. Later (aparte stap): **eigen** YAML onder `quantbuild/configs/experiments/<nieuw>/` via `extends` — geen wijziging van `xauusd.yaml`, `default.yaml` of production SQE.
+
+Een hub-run met close-entry op de signaalbar, timeout pas aan dataset-einde en zonder kosten is niet vergelijkbaar met netto-R ML-labels. Een netto-baseline vereist dezelfde events en uitvoeringsaannames als latere varianten; zonder die ondersteuning blijft de baseline `GROSS_ONLY`.
 
 ### Bestanden die Stap 0 zou raken
 
@@ -169,7 +181,7 @@ Canonieke rollen: `docs/SYSTEM_CANONICAL_STRUCTURE.md`.
 | Append | `quantresearch/registry/experiments.json` (één record) |
 | Later nieuw | `quantbuild/configs/experiments/<nieuw>/*.yaml` |
 
-**Onderzoeksstatus t.o.v. ML:** `BLOCKED` tot M0.5 + eenvoudige baseline (master §13, ADR-001, issue #111). Eerste code-na-prereg mag hoogstens regelgebaseerde liquidity-response of null-baseline via bestaande hub + `extends`-YAML.
+**Onderzoeksstatus t.o.v. ML:** `BLOCKED` tot de vereiste PIT/data-gates (waaronder Slice B/B-DATA-001) en een eenvoudige baseline zijn afgehandeld (master §13, ADR-001, issue #111). Een eerste verkennende run via de bestaande hub moet `GROSS_ONLY` heten als tijdslimiet, eerstvolgende uitvoerbare entry en realistische kosten ontbreken; zo’n run is geen netto-vergelijking. Een netto-baseline vereist een uitvoeringsmodel dat dezelfde events en kostenregels als latere varianten gebruikt.
 
 ---
 
@@ -179,6 +191,7 @@ Canonieke rollen: `docs/SYSTEM_CANONICAL_STRUCTURE.md`.
 - `QUANTMETRICS_ALPHA_ENGINE_MASTER_V1.md` — research gates, geen ML vóór baseline.
 - `docs/adr/ADR-001-canonical-backtest-engine.md` — canonical = `run_backtest`; niet causal-certified.
 - Issues: #108 (ADR-001), #111 (PROP-03), #127 / #131 / #133 (data / look-ahead / provenance).
+- Projectreferentie: `XAUUSD_ML_Liquidity_Response_Workplan.md` v1.0 (PROP-01/02 vóór preregistratie; zie §6).
 
 ---
 
