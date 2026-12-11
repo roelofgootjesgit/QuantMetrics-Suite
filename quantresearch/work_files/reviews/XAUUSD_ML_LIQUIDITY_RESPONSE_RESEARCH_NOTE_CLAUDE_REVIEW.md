@@ -88,3 +88,38 @@ De note is grotendeels accuraat: alle 43 genoemde paden en functies bestaan, en 
 1. Cursor corrigeert B1–B3 (en bij voorkeur O1–O5) in dezelfde note op dezelfde branch.
 2. Claude herbeoordeelt alleen B1–B3. Zijn die opgelost, dan wordt het besluit `GOEDGEKEURD`.
 3. Roelof beslist over O5 (volgorde PROP-01/02 ten opzichte van de preregistratie) en over de tegenstrijdigheid REJ-006 ↔ EXP-004 VERDICT.
+
+---
+
+# Herbeoordeling B1–B3 — commit `15983d7a2578398b200aba605abde47ed056cb9d`
+
+**Datum (Europe/Amsterdam):** 2026-12-11  
+**Scope:** alleen B1–B3, plus controle dat de wijziging geen nieuwe fouten introduceert. Diff `7643fb9..15983d7`: één bestand, +31/−18, alleen documentatie.
+
+## Besluit
+
+**`GOEDGEKEURD`** (AGENTS.md-verdict: **APPROVE** @ `15983d7a2578398b200aba605abde47ed056cb9d`) voor de note als inspectiedocument. Mergen vereist nog de goedkeuring van Roelof. Deze goedkeuring autoriseert geen empirische run, geen ML-code en geen preregistratie-lock.
+
+## Status per bevinding
+
+| ID | Status | Bewijs in de note @ `15983d7` |
+|---|---|---|
+| B1 — EXP-004 | **Opgelost** | Verdict r. 20 en §4-tabel r. 128: beide statussen (`REJECT` tegenover `VALIDATION_REQUIRED`), de ongeldige pre-herrun (37/37 en 27/27), de herrun (n=148, +0,03R, PF 1,06), REJ-006 van vóór de herrun, de reconciliatie als open punt voor Roelof en "historische records niet aanpassen". Komt overeen met `EXP-004/VERDICT.md`, `results_manifest.json` en `rejected_hypotheses.json`. |
+| B2 — M0.5 / PIT | **Opgelost** | r. 14, §5 punt 1 en 4, r. 184: Slice A gemerged; Slice B (HTF-`ffill`, B-DATA-001) en PIT Gate A geblokkeerd; `center=True` niet langer als actuele bevinding; `index_semantics` (bar-open of bar-close) en datasource zijn verplichte preregistratievelden; fail-closed source policy. Bronnen genoemd: `ISSUE_127_M05_DTA_AUDIT.md` en `ISSUE_127_M05_SLICE_A_EVIDENCE.md`. |
+| B3 — hub-simulator | **Opgelost** | §2 hubrij, kostenrij, §5 punt 2, §6 Stap 0 punt 2 en r. 184: geen tijdslimiet, entry op `close_arr[i]`, geen kosten in de hub; tijdslimiet, entry op de volgende bar en kosten moeten in de preregistratie, anders `GROSS_ONLY` en geen netto-vergelijking. Komt overeen met `engine.py` (r. 157, r. 214–215; geen spread/cost-code). |
+
+## Restpunten (niet blokkerend)
+
+- **R1:** `GROSS_ONLY` is een documentlabel en geen veld in `hypothesis_preregistration_v1.schema.json`. Leg bij de echte preregistratie vast waar dit label staat (bijv. in `experiment_plan.md` en `decision.md`), zodat het niet alleen in deze note bestaat.
+- **R2:** het werkplan (`XAUUSD_ML_Liquidity_Response_Workplan.md`) staat alleen in het Claude-project, niet in de repo. Voor reproduceerbaarheid is het beter er een kopie van in de repo te zetten of de referentie expliciet als "extern" te markeren.
+
+## Open beslissingen voor Roelof (geen reviewblokkade)
+
+1. **O5 — volgorde:** eerst PROP-01/02 en daarna de preregistratie (werkplanvolgorde), of eerst een verkennende `GROSS_ONLY`-preregistratie.
+2. **EXP-004/REJ-006:** de tegenstrijdige status reconciliëren.
+
+## Verificatie
+
+- Zelf gecontroleerd: de volledige diff `7643fb9..15983d7` en de bronclaims daarin tegen de repository (zie de eerste review).
+- Tests: niet van toepassing; alleen documentatie.
+- Niet geverifieerd: de CI-status van PR #140 en de inhoud van de GitHub-issues.
