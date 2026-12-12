@@ -71,7 +71,7 @@ These apply to every workflow added in Gates 2–4 and must be checked in the se
 
 ### Gate 2 — Enable only owner-authorized Cursor task intake
 
-Owner decisions are recorded in §8. Prepare the separate Gate 2 workflow PR next, then require independent review, green required checks, and owner merge authorization before enabling any trigger. The workflow must prove the owner-only task-label authorization, exact Cursor actor, idempotency, and fail-closed scope checks in a controlled test. The GitHub evidence currently identifies Cursor comments as `cursor[bot]` (app actor ID `206951365`); confirm this is the actor used by the approved Cloud Agents start path before enabling. Do not enable a Cursor trigger before the workflow PR is reviewed and merged.
+The owner has selected the task-label trigger and run limits, but Gate 2 remains blocked until the Cursor Cloud Agents API billing model and an enforceable provider-side spend cap are verified. Cursor's SDK is billed by token consumption; do not launch a Cloud Agent or enable a start trigger while the cap is unset. After the owner sets and confirms a cap, prepare a separate workflow PR, independently review it, and verify green required checks before any trigger is enabled. The workflow must prove owner-only task-label authorization, exact Cursor actor, idempotency, and fail-closed scope checks in a controlled test. GitHub evidence identifies Cursor comments as `cursor[bot]` (app actor ID `206951365`); verify that identity against the approved Cloud Agents API/start path.
 
 - Start one run only when the owner applies agent:ready to the task's linked issue.
 - Verify the event actor is the owner, the task manifest is on the trusted base, the manifest base SHA is an ancestor of the PR base, and the task is not already started.
@@ -148,7 +148,7 @@ Stop the run and request owner input if the task is ambiguous, asks for a prohib
 
 - Decided: when no second human reviewer is available, the repository admin (owner) uses the PR-only bypass under the §5 conditions. Open: name any second human reviewer if one becomes available.
 - Decided for Gate 2: only an `issues.labeled` event on the task's linked issue may start intake, and only for the exact `agent:ready` label when the event actor is `roelofgootjesgit`. GitHub has shown the Cursor app actor as `cursor[bot]` (ID `206951365`); confirm that exact identity against the supported Cloud Agents start path before enabling.
-- Decided for the pilot budget: one initial Cursor run per task, at most two repair runs, and a 60-minute timeout per run. No separate paid API or research spend; pause for owner authorization before any additional spend. The Phase A task has no external research sources.
+- Decided for the pilot run limits: one initial Cursor run per task, at most two repair runs, and a 60-minute timeout per run. No separate paid API or research spend is authorized. The Cursor SDK is billed by token consumption, so Gate 2 cannot launch or enable the Cursor Cloud Agents API until an enforceable provider-side cap is set and recorded. No external research sources are authorized for the Phase A task.
 
 ## 9. Definition of done for the pilot
 
