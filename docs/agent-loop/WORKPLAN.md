@@ -34,6 +34,17 @@ These apply to every workflow added in Gates 2–4 and must be checked in the se
 - **Actors:** match bot actors by exact verified identity, never by wildcard or PR author name. Ignore events emitted by the automation itself unless that exact transition is expected.
 - **Concurrency:** per-PR concurrency with cancellation of obsolete review jobs; persist and check idempotency keys before starting work.
 
+### 2.1.1 Proposed one-time workflow bootstrap (design only; not active)
+
+The current checker rejects every `.github/**` path. Preserve that default for all agent-authored PRs. Before Gate 2, a separate reviewed SPEC/policy PR may propose this narrow owner-authored bootstrap:
+
+1. A trusted base-tree bootstrap record names exactly `.github/workflows/agent-cursor-intake.yml` and its expected Git blob SHA.
+2. The path-policy workflow reads only Files API path metadata plus Git tree/commit metadata. It passes the exception only when the PR changes exactly that one path, its head-tree blob SHA matches the trusted record, and GitHub reports the owner-authored commit signature as verified. It never fetches the PR file body or patch.
+3. Any extra path, rename from/to a denied path, wrong blob, unverified signer, agent marker/label/ref, or missing metadata fails closed. All other `.github/**` paths remain denied.
+4. Add tests for each allow condition and each failure case. The workflow-introduction PR still needs exact-head independent review, required checks, and the recorded PR-only bypass rationale where applicable. Keep its automation trigger inactive until the owner explicitly authorizes activation.
+
+This design is only a proposal. Confirm that GitHub exposes the required signature/tree metadata with the existing read-only permissions and that the owner's commit-signing setup can satisfy it. If not, stop and retain the hard denylist; do not substitute a PR-author or event-actor check.
+
 ### 2.2 Where evidence lives
 
 - Cursor results (`RESULT-<task_id>`) and Claude reviews are stored **outside the code PR head**: as a PR comment or a retained Actions artifact/check. They are never committed to the PR branch, because that would change the head SHA under review.
