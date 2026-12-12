@@ -2,7 +2,7 @@
 
 **Status:** Active implementation plan; approval is required before each gated stage.  
 **Repository:** roelofgootjesgit/QuantMetrics-Suite  
-**Normative spec:** PR #141, `docs/plans/AGENT_WORK_LOOP_AUTOMATION_SPEC_PLAN_DRAFT.md` at `b71d2c4d3f194c13603889b135be27b2cc71bdd6` (still an open draft). This workplan sequences that spec; it does not relax it. If the two conflict, the spec wins and this workplan must be corrected. Landing the spec on main is a precondition for Gate 2.  
+**Normative spec:** PR #141, `docs/plans/AGENT_WORK_LOOP_AUTOMATION_SPEC_PLAN_DRAFT.md`, merged to `main` via squash commit `cf91b07801345790543bbcfacf5d784960ed5ede` (reviewed head `c4cdb2b1f6a18367048e698dcef874f9c4f69c84`). This workplan sequences that spec; it does not relax it. If the two conflict, the spec wins and this workplan must be corrected. The SPEC is now on `main`; Gate 2 still requires the owner decisions below.  
 **Snapshot date:** 2026-12-12 (all PR states and SHAs below are a snapshot; re-verify before acting)  
 **Purpose:** Align Roelof, GPT, Cursor, Claude, and GitHub on how bounded research and documentation tasks move from authorization to a reviewed draft PR.
 
@@ -71,7 +71,7 @@ These apply to every workflow added in Gates 2–4 and must be checked in the se
 
 ### Gate 2 — Enable only owner-authorized Cursor task intake
 
-Blocked. Do this in a separately reviewed change only after the spec (#141) is merged to main and every open owner decision in §8 is resolved. The Gate 0 and Gate 1 evidence above does not open Gate 2. The workflow must meet §2.1.
+Blocked pending the owner decisions in §8. The SPEC (#141) is now merged to `main`, and Gate 0/1 evidence is recorded, but neither fact opens Gate 2 by itself. Resolve the owner-event/Cursor actor and run/research budget decisions first; then prepare a separately reviewed workflow PR meeting §2.1. Do not enable a Cursor trigger before that PR is reviewed and merged.
 
 - Start one run only when the owner applies agent:ready to the task's linked issue.
 - Verify the event actor is the owner, the task manifest is on the trusted base, the manifest base SHA is an ancestor of the PR base, and the task is not already started.
