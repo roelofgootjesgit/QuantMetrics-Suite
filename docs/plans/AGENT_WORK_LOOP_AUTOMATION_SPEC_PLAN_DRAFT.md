@@ -51,7 +51,11 @@ Use deduplication keys:
 - Claude review: `task_id + head_sha`
 - GPT triage: `task_id + head_sha + review_comment_id`
 
-Persist and check these keys before starting work. Use per-PR concurrency with cancellation of obsolete review jobs. Ignore events emitted by the same automation actor unless that exact transition is expected. Do not trigger on arbitrary `issue_comment`, `pull_request_target`, or `workflow_run` events in the pilot. Public users must not be able to start agent runs by commenting or labeling.
+Persist and check these keys before starting work. Use per-PR concurrency with cancellation of obsolete review jobs. Ignore events emitted by the same automation actor unless that exact transition is expected. Do not trigger on arbitrary `issue_comment` or `workflow_run` events in the pilot. Public users must not be able to start agent runs by commenting or labeling.
+
+**Sole `pull_request_target` exception (pilot path-policy):** the metadata-only job in `.github/workflows/agent-path-policy.yml` (check/context name `agent-path-policy`) is the **only** allowed `pull_request_target` workflow for this pilot. It must (1) run from the base branch definition, (2) check out only `pull_request.base.sha` (full history for ancestor checks), (3) obtain changed-path metadata solely via the Pull Request Files API fields `filename` and, when present, `previous_filename` (so renames/removals of denied paths cannot bypass the check), with pagination verified against `changed_files`, (4) never check out, execute, source, or read PR-head contents/patches, (5) use explicit read-only `permissions` (`contents: read`, `pull-requests: read`; no `contents: write`, issues write, checks write, or secrets), and (6) apply the **hard denylist to every PR** (markers/labels cannot skip it; owner denylist edits use the PR-only admin bypass in §2.8). Agent signals (`<!-- agent-loop:task … -->`, `agent:task` label, and/or `head.ref` starting with `cursor/`) may only **tighten** policy by also enforcing `allowed_paths` from a base-tree task manifest whose `base_sha` is an **ancestor** of `pull_request.base.sha`—never via `user.login` / event actor (Phase A: Cursor commits may appear under the owner account). Hard denylist and allowlist policy come from the trusted base tree/manifest and cannot be overridden by the PR. Arbitrary `pull_request_target` or untrusted comment triggers remain prohibited for all other jobs (including Cursor, Claude, and GPT).
+
+**Required ruleset gate (owner/admin; not changed by this PR):** before enabling any agent-run trigger, add `agent-path-policy` as a **required** status check on the active `protect-main` ruleset and verify that a PR missing or failing that check cannot merge. Until that ruleset update is applied and verified, treat path-policy as implemented-but-not-enforced for merge. The workflow-introduction PR itself is a documented **bootstrap exception**: the check cannot run from `main` until the workflow file is merged; that does not authorize enabling triggers.
 
 ## 5. Control flow and immutable evidence
 
@@ -98,7 +102,7 @@ After SPEC acceptance and a separately reviewed workflow PR, enable only the own
 
 ### Phase C — Claude review
 
-After a separate external and independent review of the workflow PR, enable read-only PR-head review with explicit checkout and SHA assertion. Review results must stay outside the code PR head. Use no `pull_request_target` or untrusted comment trigger.
+After a separate external and independent review of the workflow PR, enable read-only PR-head review with explicit checkout and SHA assertion. Review results must stay outside the code PR head. The Claude review job uses no `pull_request_target` and no untrusted comment trigger; the separate existing path-policy job remains the sole exception.
 
 ### Phase D — GPT triage
 
