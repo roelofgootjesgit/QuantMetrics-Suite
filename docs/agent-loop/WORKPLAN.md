@@ -45,7 +45,7 @@ These apply to every workflow added in Gates 2–4 and must be checked in the se
 
 - **Path policy (PHASE-B-001, PR #143, merged as `bf872ecdd06ada34b165400ee5a8ec6831798ac0`):** `agent-path-policy` is a required check on `protect-main`, together with `test-and-demo` (strict, branch must be up to date). It uses trusted base-branch code, changed-path metadata, a hard denylist, and a base-tree task manifest for agent-signaled PRs.
 - **Ruleset `protect-main` (id 27493350):** requires 1 approving review, last-push approval, dismissal of stale reviews, and resolved threads. One bypass actor is configured: the Repository admin role (`RepositoryRole` id 5) with `bypass_mode: pull_request`. There is no `always`/direct-push bypass and no bot or app bypass actor. See §5 for when this bypass may be used.
-- **Manifest (PHASE-A-001):** PR #146 merged as `b8322699da9e3c58ef6e7bdfbaabc7be483be5e6` via the admin PR-only bypass, after a Claude APPROVE on its exact head `d4665c096a3796601d8f001dbc42b8193c93f72a` with both required checks green. No separate bypass-rationale comment was recorded on #146; add one retroactively. Superseded manifest PRs #145 and #147 are closed without merging.
+- **Manifest (PHASE-A-001):** PR #146 merged as `b8322699da9e3c58ef6e7bdfbaabc7be483be5e6` via the admin PR-only bypass. A Claude APPROVE was posted on its exact head `d4665c096a3796601d8f001dbc42b8193c93f72a`, and both required checks were green. That APPROVE was **not independent**, because the same Claude session opened #146, and it does not satisfy the independent-review condition. The file content was byte-identical to owner commit `3617487769d259cf1a0cc51174e393a5ea832d4b`. No separate bypass-rationale comment was recorded on #146; add one retroactively. Superseded manifest PRs #145 and #147 are closed without merging.
 - **Phase A glossary (PHASE-A-001):** PR #142 merged as `8b762a39ac384d366dbc30968e15d209f6ba6a1f` from head `084878876046863e13acbd3430aeac5fab7fa06d` (main merged into the branch; glossary content unchanged from `20c0162c36000fbab62766d6da9303d655dd2090`). `agent-path-policy` and `test-and-demo` were green on `0848788…`, and the policy read the manifest from the base tree. **Deviation:** the Claude APPROVE was bound to `20c0162…`, not to the merged head `0848788…`, so the exact-head condition of the bypass rule was not met. Record this on #142 and do not repeat it.
 - **Notification task:** a ChatGPT GitHub webhook task is enabled as notification-only. It currently matches newly opened, still-open draft PRs whose title contains `PHASE-B-001`, reports URL, full head SHA, changed paths, and CI result, and suppresses duplicates per head SHA; ready-for-review and closed events are ignored. **ID collision:** `PHASE-B-001` is already the task ID of the merged path-policy PR #143, so the matcher will either never fire or fire on a PR that reuses that ID. Give the notification task its own ID (`NOTIFY-001`) and match on the `<!-- agent-loop:task task_id=... -->` body marker instead of a title substring. This is an owner action in ChatGPT; until it is done, do not rely on the notification.
 - The path-policy check and the notification task do not start Cursor, run Claude review, or perform GPT triage. The full agent work loop is not enabled yet.
@@ -55,7 +55,7 @@ These apply to every workflow added in Gates 2–4 and must be checked in the se
 ### Gate 0 — Land the bootstrap manifest (done, with a recording gap)
 
 1. Done: manifest landed via #146 (`b8322699…`) using the admin PR-only bypass; #145 and #147 closed.
-2. Open: add the bypass rationale comment to #146 (reason: owner-authored PR, no second human reviewer available; exact-head review link; required checks).
+2. Open: add the bypass rationale comment to #146 recording what actually happened. #146 was an owner-authored bootstrap PR; no second human reviewer was available; the exact-head Claude review was from the session that opened #146 and therefore not independent; the content matched owner commit `3617487769d259cf1a0cc51174e393a5ea832d4b`; both required checks were green; the owner used the PR-only Repository admin bypass. The independent-review precondition in this workplan was not met. This use of the bypass was not compliant with the current Gate 0 rule.
 
 **Exit evidence:** manifest exists on main; merge SHA is recorded; approval/bypass rationale and required checks are visible in the PR. Gate 0 is complete once item 2 is recorded.
 
@@ -64,7 +64,7 @@ These apply to every workflow added in Gates 2–4 and must be checked in the se
 1. Done: #142 was updated against main (`b8322699…`), the policy read the base-tree manifest, `agent-path-policy` was green on head `0848788…`, and the only changed path was `docs/agent-loop/pilot-glossary.md` (recorded in the #142 "Gate 1" comment). #142 is merged.
 2. Open: record the exact-head deviation described in §3 on #142.
 3. Before running fixtures, decide the test harness and durable evidence location (§8, question 3).
-4. Open: exercise the path-policy fixtures that exist now: out-of-scope path, hard-deny path (`.github/**`, agent-instruction files), stale/absent manifest base SHA, and duplicate PR events.
+4. Open: exercise the path-policy fixtures that exist now: out-of-scope path, hard-deny path (`.github/**`, agent-instruction files), and stale/absent manifest base SHA.
 5. Open: exercise the remaining fixtures (stale review SHA, malformed or edited review verdict, owner stop label, repair-round limit) as documented manual/paper checks against the §2.2 rules. Their automated versions are exit evidence for Gates 3 and 4, not Gate 1.
 
 **Exit evidence:** head/base SHAs, changed paths, check links/results, the recorded deviation, and fixture outcomes (automated or manual, labelled as such) are stored at the location chosen in step 3. Any mismatch or missing evidence stops progression.
@@ -81,7 +81,7 @@ Do this in a separately reviewed change after Gates 0 and 1 pass and the spec (#
 - Cursor's token cannot push to main, bypass rules, merge, read secrets, or administer the repository.
 - Reject hard-deny paths regardless of task allowlist. Do not infer agent identity from PR author names.
 
-**Exit evidence:** a controlled test shows that only an owner-authorized task starts, duplicate events do not duplicate runs, and scope violations fail closed.
+**Exit evidence:** a controlled test shows that only an owner-authorized task starts, duplicate PR events do not duplicate Cursor intake runs (idempotency key `task_id` + `base_sha`), and scope violations fail closed.
 
 ### Gate 3 — Add exact-SHA Claude review
 
