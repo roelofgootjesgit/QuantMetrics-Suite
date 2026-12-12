@@ -102,7 +102,7 @@ After SPEC acceptance and a separately reviewed workflow PR, enable only the own
 
 ### Phase C — Claude review
 
-After a separate external and independent review of the workflow PR, enable read-only PR-head review with explicit checkout and SHA assertion. Review results must stay outside the code PR head. Use no untrusted comment trigger and no additional `pull_request_target` jobs beyond the sole path-policy exception in §4.
+After a separate external and independent review of the workflow PR, enable read-only PR-head review with explicit checkout and SHA assertion. Review results must stay outside the code PR head. The Claude review job uses no `pull_request_target` and no untrusted comment trigger; the separate existing path-policy job remains the sole exception.
 
 ### Phase D — GPT triage
 
