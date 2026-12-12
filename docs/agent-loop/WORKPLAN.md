@@ -20,7 +20,7 @@ The system proves work through reproducible evidence. It does not claim that a t
 - GPT triage is read-only and checks that the current PR head, implementation result, review artifact, and CI evidence refer to the same full 40-character SHA.
 - The owner retains task authorization, unresolved decisions, human approval where required, and merge authority.
 - No live or paper orders, broker credentials, paid prop challenge, deployment, or changes to trading-risk behavior are part of this automation pilot.
-- Agent-authored changes to workflow, policy, or agent-instruction files remain prohibited by the path policy.
+- Agent-authored changes to workflow, policy, or agent-instruction files remain prohibited by the path policy. A one-time owner-authored Gate 2 workflow bootstrap may be proposed only through a separate reviewed SPEC/policy change; it is not an active exception, and it must not permit general agent edits under `.github/**`.
 - No bot, agent, or GitHub App (including Cursor, Claude, and ChatGPT integrations) may be a ruleset bypass actor, hold admin rights, or receive broker, live-gate, or repository-admin secrets.
 
 ### 2.1 Security boundaries for later agent workflows
@@ -71,7 +71,7 @@ These apply to every workflow added in Gates 2–4 and must be checked in the se
 
 ### Gate 2 — Enable only owner-authorized Cursor task intake
 
-The owner selected the owner-only task-label trigger. Gate 2 remains blocked until the repo's workflow-path policy has an independently reviewed bootstrap route and Cursor billing limits are understood. Cursor documents billing-period spend limits, not a server-enforced per-run dollar/token cap; therefore the pilot must use one small, bounded task per run, one run at a time, and stop for owner authorization before every follow-up or repair. No automatic retries or repair runs. A runtime timeout is not a cost cap. After each manual pilot run, inspect and record usage before authorizing another. Do not enable a start trigger until the path-policy route, account-level hard cap, exact Cursor actor, and controlled idempotency/scope tests are verified. GitHub evidence identifies Cursor comments as `cursor[bot]` (app actor ID `206951365`); verify that identity against the approved start path.
+The owner selected the owner-only task-label trigger. Gate 2 remains blocked until the repo's workflow-path policy has an independently reviewed bootstrap route and the account-level monthly hard cap is set. Cursor does not provide a server-enforced per-run dollar/token cap; divide the monthly available usage budget by 30 for a daily target, run only one small, bounded task at a time, and inspect actual usage after each run. A single run may exceed that daily target; the account-level hard cap remains the actual financial limit. Do not automate retries or repair runs; each follow-up needs a fresh owner authorization. A runtime timeout is not a cost cap. Do not enable a start trigger until the path-policy route, monthly cap, exact Cursor actor, and controlled idempotency/scope tests are verified. GitHub evidence identifies Cursor comments as `cursor[bot]` (app actor ID `206951365`); verify that identity against the approved start path.
 
 - Start one run only when the owner applies agent:ready to the task's linked issue.
 - Verify the event actor is the owner, the task manifest is on the trusted base, the manifest base SHA is an ancestor of the PR base, and the task is not already started.
@@ -148,7 +148,7 @@ Stop the run and request owner input if the task is ambiguous, asks for a prohib
 
 - Decided: when no second human reviewer is available, the repository admin (owner) uses the PR-only bypass under the §5 conditions. Open: name any second human reviewer if one becomes available.
 - Decided for Gate 2: only an `issues.labeled` event on the task's linked issue may start intake, and only for the exact `agent:ready` label when the event actor is `roelofgootjesgit`. GitHub has shown the Cursor app actor as `cursor[bot]` (ID `206951365`); confirm that exact identity against the supported Cloud Agents start path before enabling.
-- Decided for the pilot: one bounded task per run, only one run in flight, and no automatic retries or repairs. Any follow-up run requires a fresh owner authorization after inspecting the prior run's usage. The 60-minute timeout remains a runtime stop only; it is not a per-run spend limit. No additional paid API or research spend is authorized until the owner sets an account-level hard cap and records its amount. No external research sources are authorized for the Phase A task.
+- Decided for the pilot: use the account's available monthly usage budget divided by 30 as a daily target; run one small bounded task at a time, with no automatic retries or repairs. Inspect actual Cursor usage after each run; any follow-up requires fresh owner authorization. The 60-minute timeout remains a runtime stop only, not a per-run spend limit. The amount of the account-level monthly hard cap remains to be set and recorded before enabling any trigger. No external research sources are authorized for the Phase A task.
 
 ## 9. Definition of done for the pilot
 
