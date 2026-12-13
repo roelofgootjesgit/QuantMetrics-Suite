@@ -34,16 +34,17 @@ These apply to every workflow added in Gates 2–4 and must be checked in the se
 - **Actors:** match bot actors by exact verified identity, never by wildcard or PR author name. Ignore events emitted by the automation itself unless that exact transition is expected.
 - **Concurrency:** per-PR concurrency with cancellation of obsolete review jobs; persist and check idempotency keys before starting work.
 
-### 2.1.1 Proposed one-time workflow bootstrap (design only; not active)
+### 2.1.1 One-time online workflow bootstrap (approved design; not yet implemented)
 
-The current checker rejects every `.github/**` path. Preserve that default for all agent-authored PRs. Before Gate 2, a separate reviewed SPEC/policy PR may propose this narrow owner-authored bootstrap:
+The current checker rejects every `.github/**` path. Preserve that default for all agent-authored PRs. The owner has authorized one narrowly scoped PR-only bypass for the Gate 2 bootstrap, under the exact review and check conditions below. Do not require a local commit-signing key: the bootstrap is prepared online through the owner's authenticated GitHub account.
 
-1. A trusted base-tree bootstrap record names exactly `.github/workflows/agent-cursor-intake.yml` and its expected Git blob SHA.
-2. The path-policy workflow reads only Files API path metadata plus Git tree/commit metadata. It passes the exception only when the PR changes exactly that one path, its head-tree blob SHA matches the trusted record, and GitHub reports the owner-authored commit signature as verified. It never fetches the PR file body or patch.
-3. Any extra path, rename from/to a denied path, wrong blob, unverified signer, agent marker/label/ref, or missing metadata fails closed. All other `.github/**` paths remain denied.
-4. Add tests for each allow condition and each failure case. The workflow-introduction PR still needs exact-head independent review, required checks, and the recorded PR-only bypass rationale where applicable. Keep its automation trigger inactive until the owner explicitly authorizes activation.
+1. The bootstrap PR changes exactly `.github/workflows/agent-cursor-intake.yml`. No other workflow, policy, agent instruction, or repository path may change in that PR.
+2. GitHub must report the PR author and every commit's author and committer as `roelofgootjesgit`. Record the full head SHA and the workflow file's Git blob SHA in the PR conversation. Commit-signature status is not identity evidence and is not required for this online-only bootstrap.
+3. The `agent-path-policy` check is expected to fail only because its current trusted-base denylist rejects the one approved `.github/workflows/agent-cursor-intake.yml` path. `test-and-demo` must pass. Any other failing or missing check blocks the bootstrap.
+4. An independent reviewer must APPROVE the exact full current head SHA after inspecting the workflow diff and its blob SHA. The owner posts a rationale comment before using the existing PR-only admin bypass. If the head changes, repeat the review and checks.
+5. The workflow uses only the owner-actor `issues.labeled` trigger for the exact `agent:ready` label. Its job remains inert unless the owner explicitly enables it after review, checks, credential setup, and task authorization. All other `.github/**` paths remain denied, and the saved PHASE-B-001 notification contract is unchanged.
 
-This design is only a proposal. Confirm that GitHub exposes the required signature/tree metadata with the existing read-only permissions and that the owner's commit-signing setup can satisfy it. If not, stop and retain the hard denylist; do not substitute a PR-author or event-actor check.
+This is a one-time bootstrap exception, not a general path-policy exception. The separate workplan-policy PR recording this design must be reviewed and merged before the workflow bootstrap PR is opened. Do not start a Cursor run as part of either PR.
 
 ### 2.2 Where evidence lives
 
