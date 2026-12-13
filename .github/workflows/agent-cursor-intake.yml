@@ -1,7 +1,10 @@
 name: Owner-only Cursor intake
 
-# agent:stop gates a new intake only; cancelling an already-created Cursor run is not implemented here.
-# Gate 2 cannot exit until a separate stop/cancel path is documented and verified.
+# agent:stop gates a new intake and can cancel an accepted or ambiguous start.
+# The start job remains the only writer of the durable start lock.
+# Residual risk: issue comments are editable by repository writers; IDs are
+# re-validated from the first-line marker and never taken from the issue body.
+# Residual risk: GITHUB_OUTPUT from the Cursor create step is not re-validated here.
 on:
   issues:
     types: [labeled]
@@ -191,8 +194,45 @@ jobs:
           echo "EOF" >> "$GITHUB_OUTPUT"
           echo "acquired=true" >> "$GITHUB_OUTPUT"
 
-      - name: Start exactly one Cursor Cloud Agent
+      - name: Abort Cursor create if agent:stop is present
         if: steps.lock.outputs.acquired == 'true'
+        id: precreate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          COMMENT_ID: ${{ steps.lock.outputs.comment_id }}
+          LOCK_BODY: ${{ steps.lock.outputs.lock_body }}
+          GH_TIMEOUT: "15"
+        run: |
+          set -euo pipefail
+          record_precreate() {
+            local reason="$1"
+            local body="${LOCK_BODY}
+          status=STOPPED_BEFORE_START
+          precreate_reason=${reason}
+          retry=NO"
+            timeout "${GH_TIMEOUT}" gh api --method PATCH "repos/roelofgootjesgit/QuantMetrics-Suite/issues/comments/${COMMENT_ID}" -f body="$body" >/dev/null || true
+            echo "abort=true" >> "$GITHUB_OUTPUT"
+          }
+          set +e
+          labels="$(timeout "${GH_TIMEOUT}" gh api "repos/roelofgootjesgit/QuantMetrics-Suite/issues/${ISSUE_NUMBER}" --jq '[.labels[].name] | join("\n")')"
+          label_status=$?
+          set -e
+          if [[ "$label_status" -ne 0 ]]; then
+            record_precreate "LABEL_CHECK_FAILED"
+            echo "::notice::pre-create label check failed; Cursor create was not attempted."
+            exit 0
+          fi
+          if grep -Fxq -- "agent:stop" <<<"$labels"; then
+            record_precreate "AGENT_STOP"
+            echo "::notice::agent:stop present; Cursor create was not attempted."
+            exit 0
+          fi
+          echo "abort=false" >> "$GITHUB_OUTPUT"
+
+      - name: Start exactly one Cursor Cloud Agent
+        if: steps.lock.outputs.acquired == 'true' && steps.precreate.outputs.abort != 'true'
         id: start
         shell: bash
         env:
@@ -263,7 +303,7 @@ jobs:
           retry=NO — owner must inspect before any new authorization."
           gh api --method PATCH "repos/roelofgootjesgit/QuantMetrics-Suite/issues/comments/${COMMENT_ID}" -f body="$body" >/dev/null
 
-      - name: Record accepted Cursor run on the linked issue
+      - name: Record accepted Cursor run then self-cancel if stopped
         if: steps.lock.outputs.acquired == 'true' && steps.start.outcome == 'success'
         shell: bash
         env:
@@ -272,10 +312,458 @@ jobs:
           LOCK_BODY: ${{ steps.lock.outputs.lock_body }}
           AGENT_URL: ${{ steps.start.outputs.agent_url }}
           RUN_ID: ${{ steps.start.outputs.run_id }}
+          AGENT_ID: ${{ steps.task.outputs.agent_id }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
+          GH_TIMEOUT: "15"
         run: |
           set -euo pipefail
+          run_id_line="run_id=${RUN_ID}"
+          if [[ ! "${RUN_ID}" =~ ^run-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]]; then
+            run_id_line="run_id=INVALID"
+          fi
+          url_line=""
+          if [[ "${AGENT_URL}" == https://* && "${AGENT_URL}" != *$'\n'* && "${AGENT_URL}" != *$'\r'* ]]; then
+            url_line="agent_url=${AGENT_URL}"
+          fi
           body="${LOCK_BODY}
           status=ACCEPTED
-          run_id=${RUN_ID}
-          agent_url=${AGENT_URL}"
-          gh api --method PATCH "repos/roelofgootjesgit/QuantMetrics-Suite/issues/comments/${COMMENT_ID}" -f body="$body" >/dev/null
+          ${run_id_line}
+          cursor_agent_id=${AGENT_ID}"
+          if [[ -n "${url_line}" ]]; then
+            body="${body}
+          ${url_line}"
+          fi
+          set +e
+          timeout "${GH_TIMEOUT}" gh api --method PATCH "repos/roelofgootjesgit/QuantMetrics-Suite/issues/comments/${COMMENT_ID}" -f body="$body" >/dev/null
+          patch_status=$?
+          labels="$(timeout "${GH_TIMEOUT}" gh api "repos/roelofgootjesgit/QuantMetrics-Suite/issues/${ISSUE_NUMBER}" --jq '[.labels[].name] | join("\n")')"
+          label_status=$?
+          set -e
+          accepted_write_failed=0
+          if [[ "$patch_status" -ne 0 ]]; then
+            accepted_write_failed=1
+          fi
+          cancel_reason=""
+          if [[ "$label_status" -ne 0 ]]; then
+            cancel_reason="LABEL_CHECK_FAILED"
+          elif grep -Fxq -- "agent:stop" <<<"$labels"; then
+            cancel_reason="AGENT_STOP"
+          elif [[ "$accepted_write_failed" -eq 1 ]]; then
+            exit 0
+          else
+            exit 0
+          fi
+          export SELF_CANCEL_REASON="$cancel_reason"
+          export ACCEPTED_WRITE_FAILED="$accepted_write_failed"
+          export LOCK_WRITE_BODY="$body"
+          python - <<'PY'
+          import base64
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+          import urllib.error
+          import urllib.request
+
+          GET_TIMEOUT = 8
+          CANCEL_TIMEOUT = 30
+          GH_TIMEOUT = int(os.environ["GH_TIMEOUT"])
+          agent_id = os.environ["AGENT_ID"]
+          run_id = os.environ["RUN_ID"]
+          key = os.environ.get("CURSOR_API_KEY") or ""
+          comment_id = os.environ["COMMENT_ID"]
+          cancel_reason = os.environ.get("SELF_CANCEL_REASON") or ""
+          write_failed = os.environ.get("ACCEPTED_WRITE_FAILED") == "1"
+          written = os.environ.get("LOCK_WRITE_BODY") or os.environ["LOCK_BODY"]
+          agent_re = re.compile(
+              r"^bc-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          )
+          run_re = re.compile(
+              r"^run-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              re.I,
+          )
+          terminal = {"FINISHED", "ERROR", "CANCELLED", "EXPIRED"}
+          auth = "Basic " + base64.b64encode((key + ":").encode("utf-8")).decode("ascii")
+
+          def patch(status):
+              lines = [written.rstrip("\n"), f"self_cancel={status}", "retry=NO"]
+              if write_failed:
+                  lines.append("accepted_write_failed=1")
+              if cancel_reason:
+                  lines.append(f"self_cancel_reason={cancel_reason}")
+              body = "\n".join(lines)
+              subprocess.run(
+                  [
+                      "gh", "api", "--method", "PATCH",
+                      f"repos/roelofgootjesgit/QuantMetrics-Suite/issues/comments/{comment_id}",
+                      "-f", f"body={body}",
+                  ],
+                  check=True,
+                  timeout=GH_TIMEOUT,
+                  stdout=subprocess.DEVNULL,
+              )
+
+          def cursor(method, path, timeout):
+              req = urllib.request.Request(
+                  f"https://api.cursor.com{path}",
+                  method=method,
+                  headers={
+                      "Accept": "application/json",
+                      "Authorization": auth,
+                  },
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=timeout) as resp:
+                      return resp.status, json.loads(resp.read().decode() or "{}")
+              except urllib.error.HTTPError as exc:
+                  raw = exc.read()
+                  try:
+                      payload = json.loads(raw.decode() or "{}")
+                  except json.JSONDecodeError:
+                      payload = {}
+                  return exc.code, payload
+              except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError):
+                  return None, None
+
+          try:
+              if not agent_re.fullmatch(agent_id) or not run_re.fullmatch(run_id):
+                  patch("STOP_AMBIGUOUS_NO_RETRY")
+                  raise SystemExit(0)
+              if not key:
+                  patch("STOP_FAILED_NO_CREDENTIAL")
+                  raise SystemExit(0)
+              get_code, run = cursor("GET", f"/v1/agents/{agent_id}/runs/{run_id}", GET_TIMEOUT)
+              if get_code is None:
+                  patch("STOP_AMBIGUOUS_NO_RETRY")
+                  raise SystemExit(0)
+              if get_code != 200 or run.get("agentId") != agent_id or run.get("id") != run_id:
+                  patch("STOP_AMBIGUOUS_NO_RETRY")
+                  raise SystemExit(0)
+              if run.get("status") in terminal:
+                  patch("ALREADY_TERMINAL")
+                  raise SystemExit(0)
+              cancel_code, cancel_body = cursor(
+                  "POST", f"/v1/agents/{agent_id}/runs/{run_id}/cancel", CANCEL_TIMEOUT
+              )
+              if cancel_code is None:
+                  patch("STOP_AMBIGUOUS_NO_RETRY")
+                  raise SystemExit(0)
+              if cancel_code == 409:
+                  patch("409_RUN_NOT_CANCELLABLE")
+                  raise SystemExit(0)
+              if not (200 <= cancel_code < 300) or cancel_body.get("id") != run_id:
+                  patch("STOP_AMBIGUOUS_NO_RETRY")
+                  raise SystemExit(0)
+              verify_code, verified = cursor(
+                  "GET", f"/v1/agents/{agent_id}/runs/{run_id}", GET_TIMEOUT
+              )
+              if verify_code is None or verify_code != 200 or verified.get("status") != "CANCELLED":
+                  patch("STOP_AMBIGUOUS_NO_RETRY")
+                  raise SystemExit(0)
+              patch("CANCELLED")
+          except SystemExit:
+              raise
+          except Exception as exc:
+              try:
+                  patch(f"STOP_AMBIGUOUS_NO_RETRY reason=EXCEPTION:{type(exc).__name__}")
+              except Exception:
+                  print("::error::self-cancel outcome not recorded", file=sys.stderr)
+                  raise SystemExit(1)
+          PY
+
+  stop:
+    if: ${{ github.actor == 'roelofgootjesgit' && github.triggering_actor == 'roelofgootjesgit' && github.event.label.name == 'agent:stop' && !github.event.issue.pull_request }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    concurrency:
+      group: cursor-stop-issue-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    steps:
+      - name: Owner-only stop without checkout
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
+          GH_TIMEOUT: "15"
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import base64
+          import hashlib
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+          import time
+          import uuid
+          import urllib.error
+          import urllib.request
+          from datetime import datetime, timedelta, timezone
+
+          GET_TIMEOUT = 8
+          CANCEL_TIMEOUT = 30
+          JOB_SECONDS = 270
+          GH_TIMEOUT = int(os.environ["GH_TIMEOUT"])
+          COMMENT_BUDGET = 20
+          LOCK_BUDGET_KNOWN = GET_TIMEOUT + CANCEL_TIMEOUT + GET_TIMEOUT
+          LOCK_BUDGET_AMBIGUOUS = GET_TIMEOUT + GET_TIMEOUT + CANCEL_TIMEOUT + GET_TIMEOUT
+          LOCK_BUDGET_INVALID = 2
+          started = time.monotonic()
+          deadline = started + JOB_SECONDS
+          issue = os.environ["ISSUE_NUMBER"]
+          key = os.environ.get("CURSOR_API_KEY") or ""
+          repo = "roelofgootjesgit/QuantMetrics-Suite"
+          marker_re = re.compile(
+              r"^<!-- agent-loop:cursor-lock task_id=([A-Z0-9][A-Z0-9-]{2,63}) "
+              r"base_sha=([0-9a-f]{40}) -->$"
+          )
+          agent_re = re.compile(
+              r"^bc-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          )
+          run_re = re.compile(
+              r"^run-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              re.I,
+          )
+          ambiguous = {
+              "STARTING",
+              "AMBIGUOUS_CURL_FAILURE_NO_RETRY",
+              "AGENT_ID_CONFLICT_NO_RETRY",
+              "HTTP_409_NO_RETRY",
+              "INVALID_SUCCESS_BODY_NO_RETRY",
+              "UNEXPECTED_AGENT_ID_NO_RETRY",
+              "AMBIGUOUS_RESPONSE_NO_RETRY",
+          }
+          http_5xx = re.compile(r"^HTTP_5\d{2}_NO_RETRY$")
+          terminal = {"FINISHED", "ERROR", "CANCELLED", "EXPIRED"}
+          auth = "Basic " + base64.b64encode((key + ":").encode("utf-8")).decode("ascii")
+
+          def remaining():
+              return deadline - time.monotonic()
+
+          def gh_run(args, timeout=GH_TIMEOUT):
+              return subprocess.run(
+                  ["gh", "api", *args],
+                  check=True,
+                  timeout=timeout,
+                  capture_output=True,
+                  text=True,
+              )
+
+          def gh_json(args):
+              return json.loads(gh_run(args, timeout=GH_TIMEOUT).stdout or "null")
+
+          def persist_stop(lines):
+              body = "<!-- agent-loop:cursor-stop -->\n" + "\n".join(lines)
+              try:
+                  gh_run(
+                      [
+                          "--method", "POST",
+                          f"repos/{repo}/issues/{issue}/comments",
+                          "-f", f"body={body}",
+                      ],
+                      timeout=GH_TIMEOUT,
+                  )
+              except (subprocess.TimeoutExpired, subprocess.CalledProcessError, OSError, json.JSONDecodeError):
+                  print("::error::failed to persist stop comment; no retry.", file=sys.stderr)
+                  raise SystemExit(1)
+
+          if not key:
+              persist_stop(["status=STOP_FAILED_NO_CREDENTIAL", "retry=NO"])
+              raise SystemExit(0)
+
+          def cursor(method, path, timeout):
+              req = urllib.request.Request(
+                  f"https://api.cursor.com{path}",
+                  method=method,
+                  headers={
+                      "Accept": "application/json",
+                      "Authorization": auth,
+                  },
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=timeout) as resp:
+                      return resp.status, json.loads(resp.read().decode() or "{}")
+              except urllib.error.HTTPError as exc:
+                  raw = exc.read()
+                  try:
+                      payload = json.loads(raw.decode() or "{}")
+                  except json.JSONDecodeError:
+                      payload = {}
+                  return exc.code, payload
+              except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError):
+                  return None, None
+
+          def parse_time(value):
+              if not value or not isinstance(value, str):
+                  return None
+              text = value.replace("Z", "+00:00")
+              try:
+                  stamp = datetime.fromisoformat(text)
+              except ValueError:
+                  return None
+              if stamp.tzinfo is None:
+                  stamp = stamp.replace(tzinfo=timezone.utc)
+              return stamp.astimezone(timezone.utc)
+
+          def expected_agent(task_id, base_sha):
+              digest = hashlib.sha256(f"{task_id}|{base_sha}".encode()).hexdigest()
+              return f"bc-{uuid.UUID(hex=digest[:32], version=4)}"
+
+          def last_status(body):
+              found = re.findall(r"^status=(\S+)$", body, flags=re.MULTILINE)
+              return found[-1] if found else ""
+
+          def run_id_of(body):
+              found = re.findall(r"^run_id=(\S+)$", body, flags=re.MULTILINE)
+              return found[-1] if found else ""
+
+          def cancel_known(agent_id, run_id, run=None):
+              if run is None:
+                  code, run = cursor(
+                      "GET", f"/v1/agents/{agent_id}/runs/{run_id}", GET_TIMEOUT
+                  )
+                  if code is None:
+                      return "STOP_AMBIGUOUS_NO_RETRY"
+                  if code != 200 or run.get("agentId") != agent_id or run.get("id") != run_id:
+                      return "STOP_AMBIGUOUS_NO_RETRY"
+              elif run.get("agentId") != agent_id or run.get("id") != run_id:
+                  return "STOP_AMBIGUOUS_NO_RETRY"
+              if run.get("status") in terminal:
+                  return "ALREADY_TERMINAL"
+              cancel_code, cancel_body = cursor(
+                  "POST", f"/v1/agents/{agent_id}/runs/{run_id}/cancel", CANCEL_TIMEOUT
+              )
+              if cancel_code is None:
+                  return "STOP_AMBIGUOUS_NO_RETRY"
+              if cancel_code == 409:
+                  return "409_RUN_NOT_CANCELLABLE"
+              if not (200 <= cancel_code < 300) or cancel_body.get("id") != run_id:
+                  return "STOP_AMBIGUOUS_NO_RETRY"
+              verify_code, verified = cursor(
+                  "GET", f"/v1/agents/{agent_id}/runs/{run_id}", GET_TIMEOUT
+              )
+              if verify_code is None or verify_code != 200 or verified.get("status") != "CANCELLED":
+                  return "STOP_AMBIGUOUS_NO_RETRY"
+              return "CANCELLED"
+
+          def ambiguous_lookup(agent_id, lock_created, starting):
+              start = parse_time(lock_created)
+              if start is None:
+                  return "STOP_REQUESTED_WHILE_STARTING" if starting else "STOP_AMBIGUOUS_NO_RETRY"
+              end = start + timedelta(minutes=12)
+              code, agent = cursor("GET", f"/v1/agents/{agent_id}", GET_TIMEOUT)
+              if code is None:
+                  return "STOP_AMBIGUOUS_NO_RETRY"
+              if code == 404:
+                  return "STOP_REQUESTED_WHILE_STARTING" if starting else "STOP_AMBIGUOUS_NO_RETRY"
+              if code != 200 or agent.get("id") != agent_id:
+                  return "STOP_REQUESTED_WHILE_STARTING" if starting else "STOP_AMBIGUOUS_NO_RETRY"
+              latest = agent.get("latestRunId")
+              agent_created = parse_time(agent.get("createdAt"))
+              if not isinstance(latest, str) or not run_re.fullmatch(latest) or agent_created is None:
+                  return "STOP_REQUESTED_WHILE_STARTING" if starting else "STOP_AMBIGUOUS_NO_RETRY"
+              if not (start <= agent_created <= end):
+                  return "STOP_REQUESTED_WHILE_STARTING" if starting else "STOP_AMBIGUOUS_NO_RETRY"
+              run_code, run = cursor(
+                  "GET", f"/v1/agents/{agent_id}/runs/{latest}", GET_TIMEOUT
+              )
+              if run_code is None:
+                  return "STOP_AMBIGUOUS_NO_RETRY"
+              run_created = parse_time(run.get("createdAt")) if run_code == 200 else None
+              if (
+                  run_code != 200
+                  or run.get("id") != latest
+                  or run.get("agentId") != agent_id
+                  or run_created is None
+                  or not (start <= run_created <= end)
+              ):
+                  return "STOP_REQUESTED_WHILE_STARTING" if starting else "STOP_AMBIGUOUS_NO_RETRY"
+              return cancel_known(agent_id, latest, run=run)
+
+          outcomes = []
+          matches = []
+          try:
+              comments = gh_json(["--paginate", f"repos/{repo}/issues/{issue}/comments"])
+              if not isinstance(comments, list):
+                  outcomes.append("status=STOP_AMBIGUOUS_NO_RETRY")
+              else:
+                  for comment in comments:
+                      user = (comment.get("user") or {}).get("login")
+                      if user != "github-actions[bot]":
+                          continue
+                      body = comment.get("body") or ""
+                      first = body.splitlines()[0].strip() if body else ""
+                      marker = marker_re.fullmatch(first)
+                      if not marker:
+                          continue
+                      task_id, base_sha = marker.group(1), marker.group(2)
+                      expected = expected_agent(task_id, base_sha)
+                      if not agent_re.fullmatch(expected):
+                          continue
+                      status = last_status(body)
+                      run_id = run_id_of(body)
+                      invalid_run = status == "ACCEPTED" and not bool(run_re.fullmatch(run_id or ""))
+                      known = status == "ACCEPTED" and bool(run_re.fullmatch(run_id or ""))
+                      is_ambiguous = status in ambiguous or bool(http_5xx.fullmatch(status))
+                      if not known and not invalid_run and not is_ambiguous:
+                          continue
+                      kind = "known-run" if known else ("invalid-run" if invalid_run else "ambiguous-create")
+                      matches.append(
+                          {
+                              "known": known,
+                              "invalid_run": invalid_run,
+                              "starting": status == "STARTING",
+                              "run_id": run_id,
+                              "agent_id": expected,
+                              "base_sha": base_sha,
+                              "created": comment.get("created_at"),
+                              "task_id": task_id,
+                              "kind": kind,
+                          }
+                      )
+          except Exception as exc:
+              outcomes.append(f"status=STOP_AMBIGUOUS_NO_RETRY reason=EXCEPTION:{type(exc).__name__}")
+
+          matches.sort(key=lambda item: item["created"] or "", reverse=True)
+          overflow = matches[5:]
+          queue = matches[:5]
+          skipped = []
+          for index, item in enumerate(queue):
+              try:
+                  if item["invalid_run"]:
+                      budget = LOCK_BUDGET_INVALID
+                  elif item["known"]:
+                      budget = LOCK_BUDGET_KNOWN
+                  else:
+                      budget = LOCK_BUDGET_AMBIGUOUS
+                  if remaining() < budget + COMMENT_BUDGET:
+                      skipped = queue[index:]
+                      break
+                  if item["invalid_run"]:
+                      result = "STOP_AMBIGUOUS_NO_RETRY reason=INVALID_RUN_ID"
+                  elif item["known"]:
+                      result = cancel_known(item["agent_id"], item["run_id"])
+                  else:
+                      result = ambiguous_lookup(
+                          item["agent_id"], item["created"], item["starting"]
+                      )
+              except Exception as exc:
+                  result = f"STOP_AMBIGUOUS_NO_RETRY reason=EXCEPTION:{type(exc).__name__}"
+              outcomes.append(
+                  f"task_id={item['task_id']} base_sha={item['base_sha']} "
+                  f"agent_id={item['agent_id']} path={item['kind']} status={result}"
+              )
+          remaining_locks = len(overflow) + len(skipped)
+          if not outcomes and remaining_locks == 0:
+              outcomes.append("status=STOP_NO_ELIGIBLE_LOCK")
+          if remaining_locks:
+              outcomes.append(f"status=STOP_INCOMPLETE remaining_locks={remaining_locks}")
+          outcomes.append("retry=NO")
+          persist_stop(outcomes)
+          PY
