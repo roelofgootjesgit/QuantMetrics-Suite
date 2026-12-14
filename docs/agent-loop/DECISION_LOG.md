@@ -2,7 +2,7 @@
 
 **Purpose:** Carry forward settled decisions and evidence so later sessions do not repeat the same review. Append new dated entries; do not reopen a recorded decision unless new evidence changes it.
 **Repository:** roelofgootjesgit/QuantMetrics-Suite
-**Updated:** 2026-12-13
+**Updated:** 2026-12-14
 
 ## 2026-12-13 — Gate 2 stop route merged
 
@@ -47,4 +47,13 @@ Before Gate 2 can exit, complete the workplan's documented checks, including:
 - verify the actual Cursor auth, run-ID, cancel response, timestamp fields, and cancellation behavior during `CREATING`.
 
 Until those conditions are met, do not treat Gate 2 as complete or begin quantitative research automation.
+
+## 2026-12-14 — PHASE-A-002 smoke-test plan clarified
+
+- PR [#156](https://github.com/roelofgootjesgit/QuantMetrics-Suite/pull/156) was approved at exact head `164a84334e07ab9ecb4f8772649e8840e3892c7e` and merged to `main` as `d8e5c7158a2152f5e72a9acc86951711726932ba`.
+- Before activation, update the PHASE-A-002 manifest so the Cursor agent's deliverables are limited to its draft PR body; exact-head review and SHA-matched triage remain owner/reviewer work.
+- Use PHASE-A-002 for one ordinary docs-only run and one duplicate-event/idempotency check by removing and reapplying `agent:ready` exactly once while the durable lock exists. This checks that the lock prevents a second agent.
+- Temporarily enable intake only for this controlled experiment after preflight; disable `AGENT_INTAKE_ENABLED` after the ordinary and duplicate-event checks. This experiment does not complete Gate 2.
+- Do not use the same task to test stop-after-accepted, because that would cancel the run needed for the ordinary smoke test. Create separate docs-only manifests and issues, each with a fresh base SHA, for live stop-before-create and stop-after-accepted tests.
+- No label has been applied and no Cursor run has been started. The monthly cap remains the hard monthly limit; its derived daily target is a manual monitoring stop, not a hard per-run ceiling.
 
