@@ -51,9 +51,10 @@ Until those conditions are met, do not treat Gate 2 as complete or begin quantit
 ## 2026-12-14 — PHASE-A-002 smoke-test plan clarified
 
 - PR [#156](https://github.com/roelofgootjesgit/QuantMetrics-Suite/pull/156) was approved at exact head `164a84334e07ab9ecb4f8772649e8840e3892c7e` and merged to `main` as `d8e5c7158a2152f5e72a9acc86951711726932ba`.
-- Before activation, update the PHASE-A-002 manifest so the Cursor agent's deliverables are limited to its draft PR body; exact-head review and SHA-matched triage remain owner/reviewer work.
-- Use PHASE-A-002 for one ordinary docs-only run and one duplicate-event/idempotency check by removing and reapplying `agent:ready` exactly once while the durable lock exists. This checks that the lock prevents a second agent.
+- PR #157 records the PHASE-A-002 manifest clarifications; its reviewed head must be current before any activation.
+- Use PHASE-A-002 for one ordinary docs-only run and one duplicate-event/idempotency check by removing and reapplying `agent:ready` exactly once while the durable lock exists. Expected evidence: the Actions log says the durable lock already exists and intake is not repeated; no second lock comment appears; and Cursor shows no second agent.
 - Temporarily enable intake only for this controlled experiment after preflight; disable `AGENT_INTAKE_ENABLED` after the ordinary and duplicate-event checks. This experiment does not complete Gate 2.
-- Do not use the same task to test stop-after-accepted, because that would cancel the run needed for the ordinary smoke test. Create separate docs-only manifests and issues, each with a fresh base SHA, for live stop-before-create and stop-after-accepted tests.
+- Stop-before-lock means `agent:stop` is already present when `agent:ready` is applied: intake is skipped and the stop job reports no eligible lock. Stop-before-create means `agent:stop` is added after the ready event but before the start job's pre-create check. Keep these tests distinct.
+- Use separate docs-only manifests, separate issues, and fresh base SHAs for stop-before-lock, stop-before-create, and stop-after-accepted. The first two should create no agent; stop-after-accepted creates a real run. Schedule any test that could create a run on a different local calendar day from the smoke run, and initiate no more than one agent run per local calendar day.
 - No label has been applied and no Cursor run has been started. The monthly cap remains the hard monthly limit; its derived daily target is a manual monitoring stop, not a hard per-run ceiling.
 
