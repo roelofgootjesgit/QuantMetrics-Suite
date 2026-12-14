@@ -1,0 +1,50 @@
+# Agent Loop Decision Log
+
+**Purpose:** Carry forward settled decisions and evidence so later sessions do not repeat the same review. Append new dated entries; do not reopen a recorded decision unless new evidence changes it.
+**Repository:** roelofgootjesgit/QuantMetrics-Suite
+**Updated:** 2026-12-13
+
+## 2026-12-13 — Gate 2 stop route merged
+
+### Decision and outcome
+
+- PR [#153](https://github.com/roelofgootjesgit/QuantMetrics-Suite/pull/153) added the owner-only `agent:stop` job and the start/stop handshake to `.github/workflows/agent-cursor-intake.yml`.
+- Reviewed head: `36dcd4161eb913876e7ab440fedeacc54aaf4cf3`.
+- Reviewed workflow blob: `99331aa7d90af28bfde7268b945e97765b7bbd92`.
+- Merge commit on `main`: `aef5bf8167fef56976d50ad9f28645d0e94f24ee`.
+- The PR-only admin bypass was used with an owner rationale. No direct-push bypass was used.
+- This is the final workflow-path exception authorized by [WORKPLAN.md §2.1.2](WORKPLAN.md). The path checker was not changed; no further workflow repair exception is authorized by this decision.
+
+### Evidence
+
+- Independent exact-head review: [Claude APPROVE on #153](https://github.com/roelofgootjesgit/QuantMetrics-Suite/pull/153#issuecomment-7679994660).
+- Owner bypass rationale: [comment on #153](https://github.com/roelofgootjesgit/QuantMetrics-Suite/pull/153#issuecomment-7680053424).
+- Required policy failure: [job log](https://github.com/roelofgootjesgit/QuantMetrics-Suite/actions/runs/49161823171/job/151232266772) reports exactly one hard-deny hit, `.github/workflows/agent-cursor-intake.yml`.
+- Green `test-and-demo` runs on the reviewed head: [push run](https://github.com/roelofgootjesgit/QuantMetrics-Suite/actions/runs/49158140044/job/151220415127) and [pull-request run](https://github.com/roelofgootjesgit/QuantMetrics-Suite/actions/runs/49159506049/job/151224812190).
+
+### Settled operational decisions
+
+- The stop job is independent of `AGENT_INTAKE_ENABLED`; the start job remains gated by that variable.
+- Merging #153 did not configure a secret or repository variable. Their current values were not verified in this review. Do not infer that intake is disabled or enabled from this merge.
+- No Cursor task was started by merging #153.
+- Keep the existing monthly usage cap in Cursor billing settings. Treat the daily amount derived from it as a manual monitoring target, not a hard per-run cap. Do not record the account's numeric cap or currency in this public log.
+- Use one small, owner-authorized task at a time. Check actual on-demand spend in Usage & Billing before and after each run; if spend cannot be checked or unexpected on-demand use appears, stop starting runs.
+
+### Do not reuse the old pilot manifest
+
+- `PHASE-A-001.md` is still `READY_FOR_MANUAL_PICKUP`, has base SHA `dd083a70cedb2dcf3ebc0e095b99ef3e953b3651`, and targets the glossary page that is already on `main`.
+- It is not ready for automated intake and should not receive `agent:ready`.
+- The next controlled pilot needs a fresh, small docs-only task manifest linked to its own issue and based on the then-current `main`.
+
+### Gate 2 remains open
+
+Before Gate 2 can exit, complete the workplan's documented checks, including:
+
+- document and verify a per-task budget with a manual stop (or amend the SPEC through its own reviewed change);
+- verify the exact Cursor actor against the approved Cloud Agents start path;
+- run controlled owner-authorization, duplicate-event/idempotency, and scope-failure checks;
+- on a docs-only task, live-test stop-before-lock and stop-after-accepted; retain the documented code walkthrough for the two race orderings;
+- verify the actual Cursor auth, run-ID, cancel response, timestamp fields, and cancellation behavior during `CREATING`.
+
+Until those conditions are met, do not treat Gate 2 as complete or begin quantitative research automation.
+
