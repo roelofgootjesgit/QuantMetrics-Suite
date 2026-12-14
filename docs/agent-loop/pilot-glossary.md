@@ -22,3 +22,9 @@ For this docs-only pilot, required checks are whatever the repository already ru
 
 A hard halt: do not continue, repair, or merge when any of these hold — a changed path is outside the task allow-list; the result SHA, review SHA, and current PR head SHA do not match; repair rounds exceed the task limit; or the owner has not approved merge.
 After a stop, report the mismatch and wait for an owner decision.
+
+## Durable task lock
+
+An issue comment the start job writes before a Cursor create request.
+It identifies the task and the full base SHA.
+An ambiguous start is not retried automatically: the lock remains, and intake is not repeated when that task and base SHA are already locked.
