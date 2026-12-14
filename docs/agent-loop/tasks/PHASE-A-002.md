@@ -10,7 +10,7 @@
 **risk_class:** LOW — documentation only  
 **objective:** Add one concise glossary definition for a durable task lock to the existing pilot glossary.  
 **why:** Validate one bounded, docs-only Cursor intake and exact-SHA review cycle after the owner completes the Gate 2 preflight.  
-**sources:** Use only the current repository workplan and intake workflow; no external sources.  
+**sources:** Use only the current repository workplan and intake workflow; no external sources. The manifest text supplied in the task prompt is authoritative if the repository copy at `base_sha` is older; do not read or modify files under `docs/agent-loop/tasks/`.  
 **allowed_paths:**
 - `docs/agent-loop/pilot-glossary.md`
 **excluded_actions:**
@@ -45,6 +45,6 @@ The owner/reviewer performs the exact-head review and read-only SHA-matched tria
 
 Do not apply `agent:ready` until the owner has confirmed the budget and stop procedure, verified the on-demand cap and the required Cursor credential and intake variable through their settings, and decided to start this exact task.
 
-For this first controlled Gate 2 experiment only, the owner may temporarily set `AGENT_INTAKE_ENABLED=true` after the preflight, then apply `agent:ready` once for the ordinary start. After confirming the accepted run and its draft PR, remove and reapply `agent:ready` exactly once while the durable lock exists, to verify no second agent is created. Then set `AGENT_INTAKE_ENABLED=false`. This is a controlled test, not Gate 2 completion.
+For this first controlled Gate 2 experiment only, the owner may temporarily set `AGENT_INTAKE_ENABLED=true` after the preflight, then apply `agent:ready` once for the ordinary start. After confirming the accepted run and its draft PR, remove and reapply `agent:ready` exactly once while the durable lock exists, to verify no second agent is created. Expected proof: the Actions run says the durable lock already exists and intake is not repeated; no second lock comment appears; and Cursor shows no second agent. Then set `AGENT_INTAKE_ENABLED=false`. This is a controlled test, not Gate 2 completion.
 
-Do not use this manifest to test stop-after-accepted: that would cancel the same run needed for the ordinary smoke test. Use separate docs-only manifests, separate issues, and fresh base SHAs for the live stop-before-create and stop-after-accepted tests. Record and review those tasks independently before activation.
+Do not use this manifest for stop testing: stop-after-accepted would cancel the same run needed for the ordinary smoke test. Use separate docs-only manifests, separate issues, and fresh base SHAs for each live stop test: stop-before-lock (the stop label exists before ready, so intake is skipped and the stop job reports no eligible lock), stop-before-create (stop arrives after ready but before the start job's pre-create check), and stop-after-accepted. The first two should create no agent; stop-after-accepted creates a real run. Schedule any test that could create a run on a different local calendar day from the smoke run, and do not initiate more than one agent run per local calendar day. Record and review each task independently before activation.
