@@ -6,7 +6,7 @@
 **execution_mode:** controlled_gate2_smoke  
 **linked_issue:** 155  
 **base_ref:** main  
-**base_sha:** 6acecfc6ac7be6ec429155d3c798dfe6c1285e16  
+**base_sha:** d8e5c7158a2152f5e72a9acc86951711726932ba  
 **risk_class:** LOW — documentation only  
 **objective:** Add one concise glossary definition for a durable task lock to the existing pilot glossary.  
 **why:** Validate one bounded, docs-only Cursor intake and exact-SHA review cycle after the owner completes the Gate 2 preflight.  
@@ -21,23 +21,30 @@
 - Do not merge or push to main.
 - Do not retry or repair this task; stop and report any ambiguity or out-of-scope request.
 **acceptance_criteria:**
-- The PR changes exactly `docs/agent-loop/pilot-glossary.md`.
+- The draft PR changes exactly `docs/agent-loop/pilot-glossary.md`.
 - Add one short section titled “Durable task lock”.
 - Explain that the lock is written before a Cursor create request, identifies the task and base SHA, and prevents an ambiguous start from being retried automatically.
 - Use only behavior documented in the current repository; introduce no external claims.
-- The result reports the full implementation SHA, changed path, CI outcome, and tests as NOT RUN (documentation-only).
+- The draft PR body reports task_id, base_sha, the full implementation SHA, changed path, and tests marked NOT RUN (documentation-only). Do not claim a CI result; the owner checks GitHub CI after the PR is opened.
 **required_tests:**
 - No code tests; record NOT RUN because this is documentation-only.
 **deliverables:**
 - One draft PR changing only the allowed glossary file.
-- A result comment or artifact with task_id, base_sha, implementation SHA, changed paths, CI status, and tests NOT RUN.
-- Exact-head review and read-only SHA-matched triage evidence outside the code PR head.
-**review_required:** true
-**owner_decisions:** none for this bounded documentation change.
-**max_repair_rounds:** 0
-**idempotency_key:** PHASE-A-002:6acecfc6ac7be6ec429155d3c798dfe6c1285e16
+- In the draft PR body, report task_id, base_sha, full implementation SHA, changed paths, and tests NOT RUN.
+**review_required:** true  
+**owner_decisions:** none for this bounded documentation change.  
+**max_repair_rounds:** 0  
+**idempotency_key:** PHASE-A-002:d8e5c7158a2152f5e72a9acc86951711726932ba  
 **budget:** One run per local calendar day. The per-task manual spend target is the account's monthly on-demand cap divided by 30; keep its exact amount in Cursor billing settings, not this public manifest. Check Usage & Billing before, during, and after the run. At the target, if spend cannot be checked, or if unexpected on-demand usage appears, apply `agent:stop` and start no more runs that day. Keep the existing fixed monthly on-demand cap unchanged; it limits monthly overage, not the spend of one run.
 
-## Start gate
+## Owner/reviewer deliverables (not the Cursor agent)
+
+The owner/reviewer performs the exact-head review and read-only SHA-matched triage evidence outside the agent's draft PR. The agent must not represent these as its own deliverables.
+
+## Start gate and controlled test sequence
 
 Do not apply `agent:ready` until the owner has confirmed the budget and stop procedure, verified the on-demand cap and the required Cursor credential and intake variable through their settings, and decided to start this exact task.
+
+For this first controlled Gate 2 experiment only, the owner may temporarily set `AGENT_INTAKE_ENABLED=true` after the preflight, then apply `agent:ready` once for the ordinary start. After confirming the accepted run and its draft PR, remove and reapply `agent:ready` exactly once while the durable lock exists, to verify no second agent is created. Then set `AGENT_INTAKE_ENABLED=false`. This is a controlled test, not Gate 2 completion.
+
+Do not use this manifest to test stop-after-accepted: that would cancel the same run needed for the ordinary smoke test. Use separate docs-only manifests, separate issues, and fresh base SHAs for the live stop-before-create and stop-after-accepted tests. Record and review those tasks independently before activation.
