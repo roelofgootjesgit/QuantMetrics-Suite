@@ -36,7 +36,8 @@
 **owner_decisions:** none for this bounded documentation change.
 **max_repair_rounds:** 0
 **idempotency_key:** PHASE-A-002:6acecfc6ac7be6ec429155d3c798dfe6c1285e16
+**budget:** One run per local calendar day. The per-task manual spend target is the account's monthly on-demand cap divided by 30; keep its exact amount in Cursor billing settings, not this public manifest. Check Usage & Billing before, during, and after the run. At the target, if spend cannot be checked, or if unexpected on-demand usage appears, apply `agent:stop` and start no more runs that day. Keep the existing fixed monthly on-demand cap unchanged; it limits monthly overage, not the spend of one run.
 
 ## Start gate
 
-Do not apply `agent:ready` until the owner has confirmed the documented budget and stop conditions, verified the required Cursor credential and intake variable through the approved settings path, and decided to start this exact task.
+Do not apply `agent:ready` until the owner has confirmed the budget and stop procedure, verified the on-demand cap and the required Cursor credential and intake variable through their settings, and decided to start this exact task.
