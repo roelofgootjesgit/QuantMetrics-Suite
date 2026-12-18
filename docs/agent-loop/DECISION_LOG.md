@@ -2,7 +2,7 @@
 
 **Purpose:** Carry forward settled decisions and evidence so later sessions do not repeat the same review. Append new dated entries; do not reopen a recorded decision unless new evidence changes it.
 **Repository:** roelofgootjesgit/QuantMetrics-Suite
-**Updated:** 2026-12-14
+**Updated:** 2026-12-18
 
 ## 2026-12-13 — Gate 2 stop route merged
 
@@ -58,3 +58,12 @@ Until those conditions are met, do not treat Gate 2 as complete or begin quantit
 - Use separate docs-only manifests, separate issues, and fresh base SHAs for stop-before-lock, stop-before-create, and stop-after-accepted. The first two should create no agent; stop-after-accepted creates a real run. Schedule any test that could create a run on a different local calendar day from the smoke run, and initiate no more than one agent run per local calendar day.
 - No label has been applied and no Cursor run has been started. The monthly cap remains the hard monthly limit; its derived daily target is a manual monitoring stop, not a hard per-run ceiling.
 
+## 2026-12-18 — Shared project context
+
+### Decision
+
+- Use the approved repository rules, workplan and decision log as the shared source of project context. Load the relevant context for each n8n review and bind findings to the exact PR head SHA.
+- The n8n context review is a draft. Its context handoff was tested through review preparation. Full GPT and Claude calls remain unverified. Cursor receives the scoped task manifest and base commit through the owner-approved intake route.
+- Record new decisions explicitly through a reviewed decision-log change. ChatGPT project chats do not automatically synchronize with API conversations. Never publish private transcripts, credentials or billing amounts.
+- Apply the QuantMetrics mentor approach. Treat edge as unproven, define a testable hypothesis and deterministic entry and invalidation, assess risk, regimes and failure modes, and specify instrumentation, validation and promotion criteria. Include realistic costs and reproducible evidence for empirical claims.
+- The owner retains merge and task authorization. Existing restrictions on live execution, broker access and scope remain in force.
