@@ -63,7 +63,7 @@ Until those conditions are met, do not treat Gate 2 as complete or begin quantit
 ### Decision
 
 - Use the approved repository rules, workplan and decision log as the shared source of project context. Load the relevant context for each n8n review and bind findings to the exact PR head SHA.
-- The n8n context review is a draft. Its context handoff was tested through review preparation. Full GPT and Claude calls remain unverified. Cursor receives the scoped task manifest and base commit through the owner-approved intake route.
+- The n8n context review is published for manual or explicit workflow invocation. A manual review of a proposed manifest reached both GPT and Claude with the same pinned context and complete patch coverage. The report does not supply a formal review verdict or task authorization. The called-workflow path has not been tested end to end. Cursor remains subject to the separate owner-authorized intake route and Gate 2 evidence.
 - Record new decisions explicitly through a reviewed decision-log change. ChatGPT project chats do not automatically synchronize with API conversations. Never publish private transcripts, credentials or billing amounts.
 - Apply the QuantMetrics mentor approach. Treat edge as unproven, define a testable hypothesis and deterministic entry and invalidation, assess risk, regimes and failure modes, and specify instrumentation, validation and promotion criteria. Include realistic costs and reproducible evidence for empirical claims.
 - The owner retains merge and task authorization. Existing restrictions on live execution, broker access and scope remain in force.
