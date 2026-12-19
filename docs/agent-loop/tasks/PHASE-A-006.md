@@ -11,13 +11,15 @@
 **max_repair_rounds:** 0
 
 **execution_mode:** controlled_gate2_subscription_pilot  
-**status_semantics:** This status is a parser requirement only. The owner must complete preflight, approve the manifest and apply the linked issue label after merge. No run is authorized by this file or its merge.
+**status_semantics:** This status is a parser requirement only. At the pinned base, `agent-cursor-intake.yml` accepts an `issues.labeled` event only when `AGENT_INTAKE_ENABLED` is true, the actor and triggering actor are `roelofgootjesgit`, the label is `agent:ready`, and `agent:stop` is absent. Merging this file does not create that event. Keep intake disabled until owner preflight and authorization are complete.
 
 **objective:** Add a short, standalone pilot run-evidence checklist to `docs/agent-loop/pilot-run-evidence.md`.
 
 **why:** Make a single authorized start easier to reconcile with the GitHub lock and Cursor run list, and make unexplained extra entries visible.
 
-**sources:** Only these files at `base_sha`.
+**proposal_evidence:** Issue #171 records the proposed scope. The owner requested preparation of the subscription-only pilot in the project conversation. The issue is a proposal, and a separate owner decision is required before starting.
+
+**sources:** Only these files at `base_sha`; verified blobs are WORKPLAN `5ebffaff378ec65e7627913d7b97f401f0a47790`, glossary `d053390abb400557d75c20c7945b49e5ba03d6ba`, and PHASE-A-005 `d7172c60bf9f796c9884edb1cf749b1fab8ffaad`.
 - `docs/agent-loop/WORKPLAN.md`
 - `docs/agent-loop/pilot-glossary.md`
 - `docs/agent-loop/tasks/PHASE-A-005.md`
@@ -48,6 +50,7 @@
 
 **owner_decisions:**
 - The owner requested preparation of this pilot linked to issue #171. Independent review and the owner's merge decision remain required. This manifest and its merge grant no execution authority.
-- Before any start, verify the existing subscription, on-demand disabled, daily usage within the private planning reference, no active runs, the stop route and the intended integration's follow-up settings. Record the unresolved extra entries from PHASE-A-005 and the residual risk.
-- After the reviewed manifest is on main, verify base ancestry and that the target file is absent. Only the owner may enable intake and apply `agent:ready` once. Disable intake after the test.
+- Before any start, the owner verifies the existing subscription, on-demand disabled, no active runs, the stop route and the intended integration's follow-up settings. Compare cumulative daily usage with the private planning reference of monthly cap divided by 30. Stop on reaching the reference, unexpected on-demand usage or unavailable usage information. Record the unresolved extra entries from PHASE-A-005 and the residual risk privately.
+- Authorize at most one start. The owner can request the `agent:stop` label on issue #171; the owner-only stop job attempts cancellation of the recorded run. Cancellation may be delayed or ambiguous. Inspect the result and never retry an ambiguous start.
+- After the reviewed manifest is on main, verify that `base_sha` is an ancestor of current main and that the target file is absent. Main need not equal `base_sha`. The workflow starts from `base_sha`; the manifest key uses `task_id|base_sha` and the durable lock identifies the same pair in its marker. Verify the lock on issue #171 before any start. Only the owner may enable intake and apply `agent:ready` once. Disable intake after the test.
 - Record the accepted ID and run-list snapshots privately before and after the start. If unexpected entries appear, stop further starts and investigate. Do not retry. Keep any published evidence redacted.
