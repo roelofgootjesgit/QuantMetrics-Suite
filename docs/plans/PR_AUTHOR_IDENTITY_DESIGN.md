@@ -1,52 +1,53 @@
 # Separate GitHub App identity for draft PR creation
 
-**Status:** Design for independent review. No installation, activation, merge or ruleset change is authorized by this document.
+**Status:** Design for independent review. This document authorizes no installation, activation, merge or ruleset change.
 
-## Objective and context
+## Objective and limits
 
-The owner works alone. A PR authored as the owner cannot receive that owner's formal GitHub approval. PR #169 proposed a separate merge guard and reached the repair limit. This design starts a new route. It preserves the existing protection and puts the owner in a position to review and merge an independently authored draft PR.
+A solo owner cannot formally approve a PR authored by their own GitHub account. Provide draft PRs authored by a separate GitHub App so the owner can approve and merge under the existing rules. The owner remains responsible for task authorization and final merge. This is a high-impact CI/security design following the stopped #169 route. The existing SPEC and WORKPLAN remain authoritative until their separately reviewed updates are merged.
 
-This is a high-impact CI/security design. The existing SPEC and WORKPLAN remain authoritative until their separately reviewed updates are merged. Do not treat this proposal as permission to run an agent or change a protection.
+Cursor works on an authorized task branch with automatic PR creation disabled. The isolated n8n opener creates one draft PR from the verified branch. Existing CI, path policy, Claude advisory review and GPT triage remain required. Independent authorized tasks may continue while a PR awaits the owner's merge decision. Existing PRs cannot be reattributed and remain untouched.
 
-## Proposed flow
+## Feasibility gate
 
-1. The owner authorizes a bounded task using the existing task manifest and intake. Cursor works on its task branch. Configure the supported Cursor API mode with automatic PR creation disabled. Require the exact completed branch and full head SHA. Verify that the branch was pushed without an owner-authored PR; otherwise stop. Never infer a branch from free-form agent text.
-2. An isolated n8n workflow validates the authorized task, repository, branch, head, base and changed paths using GitHub metadata. It checks the complete paginated diff, including previous paths for renames, against the trusted base manifest and hard denylist. It rejects missing, stale or conflicting evidence and an existing open PR for the branch. No PR-head code is executed.
-3. The workflow uses a dedicated GitHub App installation token to create a draft PR targeting main. It re-reads the created PR and verifies the exact app bot login and ID, repository, base, head ref and SHA. It records the task key and PR number durably. Ambiguous create responses are reconciled by reading GitHub before any further attempt. A mismatch stops the task for inspection.
-4. Existing CI and path-policy checks run normally. Claude reviews the exact current head and posts an advisory artifact. GPT triages the matching evidence. Any push invalidates the earlier review and approval as required by the existing rules. The owner reviews, formally approves and merges in GitHub when ready. Work on another independently authorized task can proceed while a PR awaits merge.
+Before production implementation or activation, check existing evidence and document a go/no-go result. Verify the supported Cursor API mode can push a branch without opening a PR and that GitHub reports a non-owner Cursor push actor. Verify the app-authored draft can be marked ready and formally approved by the owner under the actual last-push rules. Commit author fields do not establish the pusher. If existing evidence is insufficient, request separate owner authorization for one bounded test in an isolated repository or branch with equivalent rules. A failed or inconclusive test stops this route. No automatic paid run or ruleset change is authorized.
 
-The GitHub App is a PR opener, not a reviewer or merger. No workflow calls the merge, approval, ruleset, permission or branch-write endpoints. Its installation has **Pull requests: write**, **Contents: read**, and implicit **Metadata: read** only, limited to this repository. No administration, checks write, contents write, bypass or broker access. GitHub's merge endpoint requires Contents write. Pull requests write also permits other PR operations, so isolate the credential and restrict the n8n workflow to the specific create/read operations. Do not give the app private key or installation token to Cursor, a model, or a public workflow. Store it in the credential store, never in the repository or execution output.
+Only the verified Cursor identity may push repairs to the task branch. An owner push or missing identity evidence blocks the solo route. A new push requires fresh exact-SHA review and applicable checks.
 
-## Verification and limits
+## Authorization and event handling
 
-- Verify the actual installation permissions and exact bot identity using GitHub, without logging tokens. Verify that the owner can formally approve a bot-authored draft after it is marked ready, and that last-push approval and all required checks are still enforced. A bot author alone does not guarantee mergeability. The owner must not be the last pusher if the active rule disallows that.
-- Verify Cursor's actual push actor, permissions and branch behavior for the selected API mode. Its existing installation may have broader permissions. No agent or app gets bypass or admin rights. If the required identity or restrictions cannot be established, stop and report the limitation.
-- Only a trusted owner-authorized task may start the opener. The signed-event and durable-claim protocol below is mandatory. Recheck the head immediately after creating the PR and again before triage. No automatic retries of uncertain create requests.
-- Keep existing hard deny paths, required checks, independent exact-SHA review, owner merge approval and all trading and spending boundaries. Do not relax branch protection or permit app approvals to satisfy human approval. A successful opener is not evidence that the full gate passed.
-- Existing PRs cannot have their author changed. Leave them intact. Any replacement must preserve the branch and evidence, avoid duplicate PRs and receive fresh review and checks. Closing an existing PR requires a separate owner decision.
+Use one owner-configured GitHub repository webhook for issue and push events. Verify HMAC-SHA256 over the raw body before parsing, with constant-time comparison. The webhook secret is separate from the GitHub App private key and bound to the n8n ingress. Check repository ID, signed payload shape, exact owner actor, issue state and `agent:ready` label. Header values alone do not authenticate an event. Persist signed-body and task-key deduplication records. Only the authenticated ingress may create authorization records. The opener has no public start endpoint and accepts records only from the restricted internal workflow.
 
-## Authorization, push identity and durable claims
+Pin task ID, linked issue, base SHA, idempotency key and allowed paths in the authorization record. Read the manifest at that exact base SHA from GitHub and verify its issue and fields. Bind the Cursor agent and run IDs returned by the existing intake to the record. Verify the completed run and GitHub branch against it. Stop if the API cannot prove the binding. PR text and model output are untrusted data.
 
-- The ingress accepts only GitHub repository webhook deliveries with a valid HMAC-SHA256 signature over the raw body, verified with a dedicated secret before parsing. Check the exact repository ID, expected event/action and owner actor for the existing `issues.labeled` / `agent:ready` transition. Validate the signed payload shape for the declared event. Delivery headers alone are not authenticated. Deduplicate the signed body and the task key durably, check the current issue label and state, and retain claims to reject replays. Only the authenticated ingress may create an authorization record. The opener has no public start endpoint and accepts only records from the restricted internal workflow.
-- Pin the owner-authorized task ID, linked issue, base SHA, idempotency key and permitted paths in that record. Read the manifest from that exact base SHA using GitHub, verify the linked issue and task fields, and reject any mismatch. The PR body and model output are untrusted data. Bind the Cursor agent/run IDs returned by the existing intake to the same record. Check the completed run and the actual GitHub branch against it. If the API cannot prove the binding, stop.
-- Require signed GitHub push deliveries for the exact task ref and head SHA, with a verified Cursor actor distinct from the owner. Commit author fields alone do not prove the last pusher. For a repair, only the authorized Cursor identity may push to the task branch. An owner push, missing/out-of-order evidence or an unverified actor blocks the solo path. Recheck the active last-push rule and GitHub's actual approval eligibility before activation and after any push. If Cursor's API mode pushes as the owner, this route is unavailable until a verified non-owner identity is configured.
-- Before any PR lookup or creation, atomically insert a unique `repository_id + task_id + base_sha` claim in a durable store with a real uniqueness constraint. Only the winning execution can proceed. Persist `CREATING` before the POST and the PR number and SHA after success. Check all PR states for the exact branch and base. A conflicting, closed or merged PR stops creation. After a timeout or crash, reconcile by reading GitHub and the claim. Never repeat an uncertain POST automatically. An inconclusive claim requires owner inspection. Verify the store's atomicity with concurrent fixtures before activation.
-- Fix the expected app bot ID and login in trusted configuration outside the PR. Use a short-lived installation token generated for this repository. Restrict access to the dedicated credential and workflow in n8n. Use fixed URLs and HTTP methods. If the n8n plan cannot isolate credentials from unrelated editors or workflows, do not activate. Contents read is required to fetch the pinned manifest and compare branch content.
+For each signed push, verify the exact task ref, actor and before/after SHA against the recorded chain and current GitHub head. Do not overwrite newer records with late deliveries. Missing or out-of-order evidence blocks creation until the owner reconciles the chain. Rotate the webhook secret through a controlled change in GitHub and the ingress. For suspected compromise, pause ingestion and revoke the old secret immediately.
 
-## Rollback
+## PR creation and recovery
 
-Disable new intake and the opener first. Preserve claims, PRs and evidence for owner inspection. The owner reviews any open or suspicious PRs and decides whether to close them. Revoke the installation and rotate the app private key if compromise is suspected. Restrict access to execution history, redact or purge sensitive logs under the applicable retention policy, and verify credentials and actor identity before any reactivation. Existing branch protection remains unchanged.
+Before any PR lookup or creation, atomically insert a unique `repository_id + task_id + base_sha` claim in a durable store with a real uniqueness constraint. Only the winning execution can proceed. Check the complete paginated comparison, including previous paths for renames, against the pinned manifest and hard denylist. Never execute PR-head code. Check all PR states for the exact branch and base. An existing closed or merged PR, or a conflicting open PR, blocks creation.
+
+Persist `CREATING` before the POST. Create a draft targeting main, then re-read and verify app bot ID and login, repository, base, head ref and SHA. Persist the PR number and SHA. If the head changes, keep the draft and block triage. After a timeout or crash, never automatically repeat the POST. Reconcile the claim against all matching GitHub PRs. Record a uniquely matching PR only when identity and head match. If no unique match can be established, retain the claim as blocked for owner inspection. The owner may release a blocked claim only after confirming no PR or in-flight create exists. Preserve the audit record. Test concurrency and crash recovery before activation.
+
+## App permissions and n8n boundaries
+
+Install the dedicated app only on this repository with Pull requests write, Contents read and Metadata read. Contents read supports the pinned manifest and comparison. No Contents write, administration, checks write or bypass. The GitHub merge endpoint requires Contents write. Pull requests write also allows other PR mutations, which is a residual credential risk.
+
+The opener may only read GitHub and create the draft. It must not submit reviews, mark ready, edit or close PRs, change labels or reviewers, merge, or modify rules. Use fixed URLs and methods. Isolate the app credential from unrelated workflows and editors. Generate a short-lived repository-scoped installation token per execution and do not log or persist it. If n8n cannot enforce the required credential isolation, stop. The expected bot ID and login come from trusted configuration outside the PR. No secret goes to Cursor, model prompts or the repository.
+
+## Rollback and ownership
+
+The owner disables new intake and the opener, preserves claims and inventories all created PRs. Reconcile `CREATING` and blocked claims against GitHub before any restart. Open PRs remain for owner review, including those with CI or review evidence. The owner decides whether to close them. For suspected compromise, revoke the installation, rotate the app private key and webhook secret, verify old credentials no longer work, and restrict and review execution logs under the applicable retention policy. Resume only after verification. Existing branch protection stays unchanged.
 
 ## Acceptance and tests
 
-Use isolated fixtures for correct creation, duplicate events, an existing PR, head changes before and after creation, missing or invalid manifest, renamed or forbidden paths, incomplete pagination, app identity mismatch, ambiguous API responses, and credential failure, invalid signatures and replayed deliveries, owner pushes, out-of-order push events, concurrent claims, a crash after create and hostile PR text. Test that the opener never calls merge or review endpoints and never receives contents-write or bypass. Check that a human-authored PR remains subject to existing rules.
+Use isolated fixtures for valid creation, duplicate and concurrent events, invalid signatures and replays, missing or mismatched manifests, hostile PR text, forbidden and renamed paths, incomplete pagination, owner pushes, out-of-order events, head changes before and after creation, identity mismatch, credential failure, ambiguous POST and crashes before and after creation. Assert that only read and draft-create operations occur. Verify the actual permissions and last-push eligibility in the feasibility gate.
 
-After independent design approval, separately review the SPEC and WORKPLAN changes needed to authorize the new PR-opening actor. Implement an inactive n8n workflow with fixture tests first. The owner must separately approve any new app installation and credential access. Run one bounded, authorized pilot only after permissions and identity are verified. No paid run, new secret, ruleset change or merge is implied by this design.
+After independent design approval, separately review the SPEC and WORKPLAN updates. Prepare an inactive n8n workflow with fixture tests. App installation, credential access, webhook configuration and a bounded live pilot each require an explicit owner decision. No live trading, paid challenge or automatic merge is in scope.
 
-## Sources and rollback
+## Sources
 
 - `AGENTS.md`, `docs/agent-loop/WORKPLAN.md` §2.1, §5–§9, and `docs/plans/AGENT_WORK_LOOP_AUTOMATION_SPEC_PLAN_DRAFT.md`
-- GitHub REST create PR and merge permission requirements at https://docs.github.com/en/rest/pulls/pulls
-- Cursor's SDK describes the `autoCreatePR` option at https://cursor.com/blog/typescript-sdk
-
-Disable the new n8n opener and revoke only its dedicated installation if verification fails. Preserve PRs and evidence for the owner. Existing protection and unrelated workflows stay unchanged.
+- GitHub PR permissions https://docs.github.com/en/rest/pulls/pulls
+- GitHub protected branches https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches
+- GitHub webhook validation https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries
+- Cursor SDK PR option https://cursor.com/blog/typescript-sdk
