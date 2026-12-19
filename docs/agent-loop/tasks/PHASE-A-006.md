@@ -1,6 +1,6 @@
 # PHASE-A-006 — Controlled run-evidence pilot
 
-**status:** PROPOSED_OWNER_REVIEW  
+**status:** READY_FOR_AUTOMATED_INTAKE  
 **task_id:** PHASE-A-006  
 **parent_task_id:** PHASE-A-005  
 **linked_issue:** 171  
@@ -11,9 +11,9 @@
 **max_repair_rounds:** 0
 **max_starts:** 1
 
-**status_semantics:** The pinned intake parser requires `READY_FOR_AUTOMATED_INTAKE` and rejects `PROPOSED_OWNER_REVIEW` (workflow lines 94–95). This proposal describes a future task. Merging it does not authorize or start a run. A separately owner-authorized and independently reviewed status-change PR is required for promotion. Promotion alone never authorizes a start.
+**status_semantics:** The pinned intake parser requires `READY_FOR_AUTOMATED_INTAKE` (workflow lines 94–95). This status records the separately reviewed promotion only. Merging it never authorizes or starts a run. A distinct owner one-start decision after private preflight is required. The workflow does not enforce that decision or the private preflight.
 
-**proposal_evidence:** [Owner redesign decision recorded by ChatGPT](https://github.com/roelofgootjesgit/QuantMetrics-Suite/issues/171#issuecomment-7875672674). This decision covers preparation of the neutral proposal only. Issue #171 remains a proposal and carries no ready label.
+**proposal_evidence:** [Owner task authorization recorded by ChatGPT](https://github.com/roelofgootjesgit/QuantMetrics-Suite/issues/171#issuecomment-7875934937) covers the exact neutral proposal and scope. The separate one-start decision must be recorded after promotion and private preflight.
 
 **objective:** Proposed future task only. Add a standalone pilot run-evidence checklist to `docs/agent-loop/pilot-run-evidence.md`. This proposal does not create that file.
 
@@ -50,8 +50,8 @@
 **review_evidence:** Independent review of the complete diff, changed-file metadata and mode, base ancestry and checks, bound to the exact head SHA. GPT triage is read-only.
 
 **owner_decisions:**
-- The owner authorized redesign of this proposal only. Independent review and the owner's merge decision remain required. No run is authorized by this file or its merge.
-- Before promotion, record the owner's separate task authorization on issue #171 against the exact proposal SHA, task ID, base SHA and allowed path. Use a separate independently reviewed PR for the status change. Do not auto-promote or treat a proposal review as task or start authorization.
+- The owner authorized the task scope in the linked issue comment. This status change requires independent review and a separate owner merge decision. No run is authorized by this file or its merge.
+- The status-promotion PR must preserve the exact authorized task ID, base SHA and allowed path. Stop if scope changes. Record the separate post-promotion, post-preflight one-start decision on issue #171 before applying the label.
 - Before any start, verify that the pinned base is an ancestor of current main, the source blobs match at both revisions, and the target file is absent at both revisions. The target was absent at the pinned base; current main remains to be checked. Stop if evidence is missing or changed. The workflow starts from `base_sha`, so a new base requires a new owner decision and key.
 - Privately verify the subscription, on-demand disabled, current usage and remaining allowance, daily spend against the monthly cap divided by 30, no active runs, the stop route and disabled automatic follow-ups. The daily reference is not a per-run cap. Defer if usage or remaining allowance cannot be checked, if the daily reference is exceeded, or if remaining allowance is insufficient. Where per-run cost cannot be bounded, the owner must explicitly accept the residual risk before any start. Establish the baseline run list and reconcile prior anomalies. The extra PHASE-A-002 run was reported in [the #164 review](https://github.com/roelofgootjesgit/QuantMetrics-Suite/pull/164#issuecomment-7830040769); its cause was unverified. Check PHASE-A-005 entries against the private baseline without assuming an anomaly.
 - After promotion and private preflight, the owner alone may record a distinct one-start decision on issue #171 for the exact task/base key. Only then enable intake, apply `agent:ready` once to issue #171, disable intake and verify the setting. The durable lock identifies the task/base pair. The workflow does not enforce the private preflight, separate owner decision or a per-run cost cap. No label or setting is changed by this proposal.
