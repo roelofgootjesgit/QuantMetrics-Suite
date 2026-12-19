@@ -1,0 +1,8 @@
+# Default ownership keeps all changes subject to code-owner review.
+* @roelofgootjesgit
+/CODEOWNERS @roelofgootjesgit
+/.github/ @roelofgootjesgit
+
+# The owner may use the solo route for non-normative clarifications only.
+# GitHub matches paths; the owner checks the content boundary in the PR.
+/docs/agent-loop/pilot-glossary.md
