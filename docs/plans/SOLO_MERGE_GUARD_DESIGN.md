@@ -1,55 +1,62 @@
 # Solo merge guard design
 
-**Status** Proposed redesign for external design review. No ruleset change or runtime activation is authorized by this document.
+**Status** Proposed design for independent review. This document does not authorize activation, new credentials or ruleset changes.
 
-## Objective
+## Goal
 
-Allow the owner to merge routine, explicitly eligible documentation without a second human approval. Keep the existing protected route for policy, CI, security, execution, trading, risk and all other changes. The owner makes every merge decision. Start with `docs/agent-loop/pilot-glossary.md` only. Expand the allowlist only through a separately reviewed owner change.
+The owner should be able to merge routine eligible documentation without a second person. Agents may finish bounded work and leave PRs ready for the owner. Protected changes retain code-owner review. The initial pilot is limited to `docs/agent-loop/pilot-glossary.md`. Expansion requires a separately reviewed owner decision.
 
-PR #168 is superseded as a design. Its proposed CODEOWNERS-only exception cannot enforce file type or protect against an accidentally disabled code-owner setting.
+PR #168 is superseded as a design. A CODEOWNERS exception alone cannot check file modes or ensure the intended rules remain enabled.
 
-## Architecture
+## Components and identities
 
-Use a dedicated GitHub App identity for a commit status named `solo-merge-guard`. Host the verifier in a separate n8n workflow if its installed version supports the required raw webhook verification and GitHub App authentication. Verify those capabilities before implementation. Do not reuse the owner's personal token. The app is installed only on this repository with metadata read, contents read, pull requests read and commit statuses write. No contents write, administration, secrets, merge or bypass access. App installation and credential storage require separate owner authorization at action time.
+A dedicated GitHub App posts the `solo-merge-guard` commit status. Install it only on this repository with metadata read, contents read, pull requests read and commit statuses write. No contents write, administration, review write or bypass. Pin this App as the expected source of the required status. An unpinned status name is insufficient.
 
-The GitHub App sends signed pull-request webhooks to the verifier. Validate the signature over the unmodified request bytes before accepting an event, reject replay or malformed deliveries, and allow only the fixed repository ID. Re-fetch the PR and all relevant data from GitHub using the app installation identity. No code, scripts, commands, URLs or instructions from a PR are executed. Treat titles, descriptions and filenames as untrusted strings.
+The separate n8n verifier receives the App's signed pull-request webhook. The installed n8n UI offers GitHub App authentication. Verify raw-body signature handling and status API authentication in a test before relying on them. Store the App key and webhook secret only in encrypted credentials with restricted editors. Treat n8n administrators as trusted operators. Do not put secrets in workflow data, logs, repo files or model prompts.
 
-The guard publishes a status to the exact current PR head SHA using the commit status API. Select the dedicated app as the expected source of the required status in the ruleset. A status name or GitHub Actions identity alone does not uniquely identify this verifier.
+The authoring identity must be distinct from the owner for protected agent PRs that need the owner's code-owner approval. Use a separately scoped author identity with only the permissions needed to write task branches and PRs. Audit actual Cursor, n8n and model integration credentials and identities before activation. A shared owner token can merge or bypass as the owner and defeats owner-only merging. Block activation until that access is removed or isolated. Do not grant the verifier authoring rights.
 
-## Classification
+Enforce owner-only merges with a separate ruleset restricting updates to main. Give only the owner the minimum supported pull-request-only bypass for this restriction. Keep this rule separate from the protection ruleset so bypassing the update restriction does not bypass the guard, checks or review rules. Verify on the actual repository that the owner can merge normally, other identities cannot, and direct pushes remain blocked. If the available GitHub plan or actor types cannot enforce this separation, do not activate.
 
-1. Confirm the PR is open, targets `main`, and its current head and base are full SHAs. Fetch all changed-file pages, compare their count with the PR metadata, and fail closed on missing, inconsistent, truncated or unrecognised data. Fetch Git tree metadata for base and head without checking out PR code.
-2. The solo candidate must be exactly one modified existing file at the allowlisted path. Both tree entries must be ordinary files of mode `100644`. Reject additions, deletions, renames, symlinks, submodules, mode changes, mixed paths and incomplete tree data. An invalid change to the exempt path is blocked rather than treated as a protected change.
-3. For every other change, use the protected route. Verify the base has the expected effective CODEOWNERS file, no higher-priority override, no parsing errors, and the reviewed ownership mapping. The default owner covers all paths except the single exempt path. A mixed PR remains protected because its other paths have an owner. Check the active ruleset requires code-owner review, required checks and a PR. If ownership or ruleset information cannot be verified with the scoped app, fail closed. The guard does not itself grant approval.
-4. For a solo candidate the owner still checks the exact diff for semantic changes, especially policy, trading, risk and instructions. The guard cannot establish meaning or prove authorship. Confirm the glossary is not consumed as executable instructions or policy input before activation. A changed definition that changes a rule is not eligible even if the file mode is valid. Review and triage artifacts must match the current head; model comments do not count as formal approvals.
-5. The guard checks the current head again immediately before posting. Publish success only for the verified SHA, otherwise publish failure or leave the new SHA pending. On a new commit, retarget, reopen or other relevant PR change, re-evaluate. Deduplicate deliveries without reusing a result for a different head or base. Enforce strict up-to-date branches. The status is never evidence that a different SHA was reviewed.
+## Verification
 
-## Activation and protected route
+1. Verify the HMAC over the original request bytes with constant-time comparison. Reject invalid signatures, malformed payloads and unexpected repository IDs. Never execute PR code, commands or URLs.
+2. Refetch the open PR, full current head and base SHAs, all changed-file pages and necessary Git tree entries from GitHub. Require the number of unique file entries to equal the PR's changed-file count. Reject incomplete, duplicate, inconsistent or capped results. GitHub's files endpoint has a limit, so an over-limit PR fails closed.
+3. Evaluate the active rules for main and the effective base CODEOWNERS file. Respect GitHub's location precedence, size limit and parsing rules. Pin the reviewed ownership mapping, including ownership of CODEOWNERS itself. Require the code-owner review setting, required checks and PR-only controls after activation. Read the rules through the branch rules API. The App cannot see bypass actors without write access, so the owner must verify and record bypass configuration separately.
+4. Recheck the head and base before posting the status. Publish only to the verified head SHA. For an error or uncertain classification publish failure when the head is known, or leave it without a passing status. Never reuse a previous result for another head or base. Recompute on relevant PR events and on demand. Duplicate deliveries may be recomputed safely. Store no decision based solely on a delivery ID. Require up-to-date branches and retest after base changes. A missed webhook on a new SHA leaves the required status unsatisfied.
+5. The guard checks structure and configuration. It cannot prove the meaning of prose, authorship, or independent review. The owner checks the exact diff before merging. Before activation verify that the pilot glossary is not consumed as executable instructions or policy. A change to a rule or instruction is ineligible even if the file mode matches.
 
-Keep the current approval rule until the design, verifier and tests have independent review. Publish CODEOWNERS through its own protected PR and verify GitHub recognises it and the intended owner. The CODEOWNERS file assigns all paths to the owner except the exact glossary path. Verify code-owner review is required for protected and mixed PRs, and check CODEOWNERS itself is protected. Keep the existing general approval count while testing this configuration.
+## Decision table
 
-Install and test the dedicated app and verifier, require its status from the expected app source, and verify a deliberately failing status prevents merging. Verify actual permissions of every integration and that none can merge or bypass. Shared owner credentials cannot establish this; do not activate while an agent can use a merge-capable credential. Do not give the guard app an admin or bypass role.
+| Change | Guard result after activation | GitHub review |
+| --- | --- | --- |
+| Exactly one modification to the existing pilot file, mode `100644` in both trees | Success, solo candidate | No general approval, owner reviews diff before merge |
+| Addition, deletion, rename, mode change or non-regular file involving the pilot | Failure | Split or redesign the PR |
+| Other files, including mixed PRs with a valid pilot modification | Success only when protected ownership and active rules are verified | Code-owner approval required by GitHub |
+| Missing data, invalid ownership, unexpected configuration or failed signature | No passing status | Merge blocked |
 
-Only after these tests may the owner set general approvals to zero and turn off last-push approval. Retain PR-only changes, required checks, strict up-to-date, stale-review dismissal, conversation resolution, force-push and deletion restrictions. Keep code-owner review on. Recheck both routes. If the expected result fails, restore the prior ruleset immediately and stop the rollout. Record the observed configuration, test PRs and exact SHAs.
+The owner is the code owner of all paths except the exact pilot file. Use a root CODEOWNERS file with an explicit default owner, explicit ownership of CODEOWNERS and a final exact-path exception. Verify there is no higher-priority `.github/CODEOWNERS` or `docs/CODEOWNERS` override and that GitHub accepts the patterns. Protected bot-authored PRs can receive the owner's approval. An owner-authored protected PR cannot receive self-approval. It must use the existing exceptional PR-only bypass with the required independent exact-head review, green checks and recorded rationale, or be recreated by a genuinely separate author. Model comments alone do not count as formal approval.
 
-Protected changes still require code-owner approval. An owner cannot approve their own PR. The existing PR-only admin bypass remains an exceptional owner action with the existing independent exact-head APPROVE, green checks and prior rationale requirements. No bot bypass or direct-push bypass is permitted. The bootstrap PR for this design also follows the current protected route. Do not relax the existing path-policy or re-open consumed Gate 2 exceptions.
+## Activation and rollback
+
+1. Obtain independent design review, then implement the verifier and fixtures in isolation. Independently review the exact implementation SHA and test outputs. Keep existing protections active.
+2. Owner reviews and authorizes App installation, credential storage and ruleset changes at action time. Export existing rules and bypass configuration before changes. Audit all integration access. Establish a separate owner-only update restriction and test it without relaxing existing protections.
+3. Bootstrap root CODEOWNERS through the current protected route. Keep the existing general approval count and last-push rule while enabling code-owner review and requiring the App-sourced status. The verifier may report pilot classifications in a non-required shadow mode during bootstrap. The bootstrap PR follows the existing protected process and cannot approve itself.
+4. Test a valid pilot PR, protected and mixed PRs, a failing guard, an incorrect status source, a new head and an unauthorized merge attempt. Test the actual expected App identity and ruleset behavior on an owner-authorized test branch before changing main. Only after results are verified may the owner set general approvals to zero and turn off last-push approval. Retain code-owner review, required checks, PR-only updates, resolved conversations, stale-review dismissal, force-push and deletion restrictions. Keep protections against protected-path self-approval.
+5. If any test fails, restore the exported ruleset and stop activation. Disable the verifier and revoke its key if compromised. Record exact SHAs, test evidence, configuration and observed outcomes. Never claim a fixture proves live GitHub enforcement.
 
 ## Acceptance tests
 
-- Eligible single-file modification with both modes `100644` succeeds as a classification; an owner must still review its content.
-- Rename, delete, new file, symlink, executable mode, submodule, mixed file set, missing pages or inconsistent SHAs never receive solo success.
-- A protected file and a mixed change require code-owner approval in GitHub; changing CODEOWNERS itself remains protected. Invalid or shadowed CODEOWNERS, missing required rules or unavailable API data fail closed.
-- Status from a different app or a different SHA cannot satisfy the required check. A new push invalidates the previous result. Exercise stale events, duplicate deliveries, changed base and webhook signature failure.
-- Use test fixtures for the verifier and an isolated or explicitly owner-authorized GitHub test to confirm actual ruleset behaviour. Never report a fixture as a live test.
-- Verify that the app cannot merge or change settings and that no other integration can use an owner credential to merge.
+Exercise valid pilot and protected changes, mixed files, add/delete/rename, symlinks, executable files, submodules, missing pages, inconsistent SHAs, invalid signatures, duplicate and stale events, wrong repositories, unknown CODEOWNERS syntax and missing rules. Check protected changes to CODEOWNERS and the verifier design itself. Test failure and recovery after a base update. Validate live enforcement separately from fixture tests.
 
 ## Implementation boundary
 
-The design is reviewed before implementation because this is a CI/security change. The existing `agent-path-policy` and workflow files stay unchanged. A separately reviewed n8n verifier and its dedicated app can be prepared after design approval. Installation, credentials, and ruleset changes are owner-controlled actions. No secret values belong in this repository or review output.
+The existing `agent-path-policy` and workflow files stay unchanged. No gate exceptions are reopened. The verifier does not approve reviews, merge PRs or change rules. All merge decisions stay with the owner. App installation and security rule changes remain separate owner-controlled actions.
 
 ## References
 
-- [GitHub ruleset required status checks and expected source](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)
+- [GitHub required status checks and expected source](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)
+- [GitHub rules API](https://docs.github.com/en/rest/repos/rules)
 - [GitHub App installation authentication](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/authenticating-as-a-github-app-installation)
 - [GitHub webhook signature validation](https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries)
 - [GitHub CODEOWNERS](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners)
