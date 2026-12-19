@@ -1,0 +1,8 @@
+# Default ownership keeps code, policy, security and trading changes protected.
+* @roelofgootjesgit
+/CODEOWNERS @roelofgootjesgit
+
+# Only non-normative documentation is eligible for solo merge.
+# Mixed pull requests still require approval for every owned path.
+/docs/agent-loop/pilot-glossary.md
+/docs/notes/*.md
