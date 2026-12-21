@@ -1,0 +1,55 @@
+# quantdata (QD-002)
+
+Local-only fixture adapter and structural validator for modeled Dukascopy spot XAUUSD BID bars.
+
+This package is **not** a downloader, research dataset publisher, or execution path. QD-002 reads synthetic UTF-8 CSV fixtures, validates an explicit contract, and writes a JSON report to stdout only.
+
+## Source-contract limitations
+
+- Modeled identity only: Dukascopy / `spot_xauusd` / `XAUUSD` / `BID` / `5m` `15m` `1h`.
+- `source_actual` is always `fixture`. Declared provider instrument identity is fixture provenance, not evidence of vendor acquisition.
+- All inputs in this sprint are synthetic. `availability_time_verified=false` and `research_eligible=false` even when structural validation passes.
+- Aware timestamps are converted to UTC before ordering, grid, and duplicate checks. Conversion is **not** vendor timezone attestation.
+- Naive fixture timestamps are denied in v1.
+- Volume units are recorded as `unknown`.
+- The expected bar grid comes from an explicit synthetic calendar (`kind=synthetic_expected_utc_grid`, `vendor_sessions_claimed=false`). It is not inferred from Dukascopy sessions.
+- No fallback to GC=F, yfinance, mixed, or unknown origins.
+- No Parquet publication, manifest registry, export, HTTP, R2, broker, or live action.
+
+## Install and test
+
+From the repository root:
+
+```bash
+python -m pip install -e ./quantdata
+python -m pytest quantdata/tests -q
+```
+
+The fixture suite is offline. It does not call Dukascopy, yfinance, R2, or a broker.
+
+## Fixture validation command
+
+```bash
+PYTHONPATH=quantdata/src python -m quantdata validate \
+  --input quantdata/tests/fixtures/xauusd_bid_5m_minimal.csv \
+  --calendar quantdata/tests/fixtures/calendar_synthetic_utc_v1.json \
+  --source dukascopy \
+  --source-contract fixture_dukascopy_bid_v1 \
+  --symbol XAUUSD \
+  --price-side BID \
+  --timeframe 5m \
+  --start 2024-01-02T00:00:00Z \
+  --end 2024-01-02T01:00:00Z
+```
+
+Required options: local `--input`, explicit `--calendar`, `--source`, `--source-contract`, `--symbol`, `--price-side`, `--timeframe`, inclusive `--start`, exclusive `--end`. There is no implicit current date.
+
+CSV contract: UTF-8, exact header `timestamp,open,high,low,close,volume`. Timestamps must be ISO-8601 with offset. Prices and volume are parsed as finite `decimal.Decimal` values from the original text. The report records SHA-256 of the exact stored input bytes.
+
+Bounds: 8 MiB input, 10,000 rows, 31-day half-open request window. Invalid or partial input exits nonzero and does not emit a success result. The CLI does not write report files.
+
+Calendar JSON must declare `calendar_id`, `kind=synthetic_expected_utc_grid`, `vendor_sessions_claimed=false`, and a `closures` list of half-open aware intervals. Closed slots are reported separately. Missing expected bars deny the whole input. Candles are never fabricated.
+
+## Decimal representation
+
+OHLC and volume use `decimal.Decimal` parsed from CSV text so binary floating-point rounding cannot change bound checks. The input hash remains the SHA-256 of the original stored bytes, not a re-serialized table.

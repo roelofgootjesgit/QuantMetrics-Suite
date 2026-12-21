@@ -1,0 +1,6 @@
+{
+  "calendar_id": "synthetic_fixture_utc_v1",
+  "kind": "synthetic_expected_utc_grid",
+  "vendor_sessions_claimed": false,
+  "closures": []
+}
