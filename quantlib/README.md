@@ -19,11 +19,15 @@ Expected HEAD: `54355232463878d2eebb91fe0ee5fa7fa1f5976c`. Fetching source does 
 
 ## QLAB-002
 
-Issue [#191](https://github.com/roelofgootjesgit/QuantMetrics-Suite/issues/191). Draft PR [#192](https://github.com/roelofgootjesgit/QuantMetrics-Suite/pull/192).
+Issue [#191](https://github.com/roelofgootjesgit/QuantMetrics-Suite/issues/191). Merged in PR [#192](https://github.com/roelofgootjesgit/QuantMetrics-Suite/pull/192) at `f07669e7666707e02c82eb9f0ebcf8e943fe735e`.
 
 The fixture XAUUSD M5 adapter lives in [`xauusd_m5/`](xauusd_m5/). Audit, approved design, and fixture commands: [`experiments/QLAB-002/`](experiments/QLAB-002/).
 
-Design review APPROVE is recorded on `f9c8803fbdc4bb974cc03a3e2330a014c9526b71`. Real Dukascopy use remains blocked: usage rights are unresolved, and no paired local bid/ask quote files were approved. Fixture work does not authorize real market data, training, or a new backtest engine.
+Real Dukascopy use remains blocked: usage rights are unresolved, and no paired local bid/ask quote files were approved. Fixture work does not authorize real market data or a new backtest engine.
+
+## QLAB-003
+
+Issue [#193](https://github.com/roelofgootjesgit/QuantMetrics-Suite/issues/193). Draft PR [#194](https://github.com/roelofgootjesgit/QuantMetrics-Suite/pull/194). Fixture-only single-instrument LightGBM baseline: [`experiments/QLAB-003/`](experiments/QLAB-003/). The fixture run tests mechanics only. Real-data research remains blocked.
 
 ## Research sequence (proposed; not authorized execution)
 

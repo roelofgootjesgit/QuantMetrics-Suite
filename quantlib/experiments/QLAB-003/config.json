@@ -1,0 +1,33 @@
+{
+  "task": "QLAB-003",
+  "source": "SYNTHETIC",
+  "instrument": "XAUUSD",
+  "seed": 193003,
+  "first_close_utc": "2024-01-02T00:05:00Z",
+  "n_closes": 480,
+  "missing_close_utc": "2024-01-02T12:00:00Z",
+  "spread": "0.20",
+  "start_mid": "1900.00",
+  "label_horizon_minutes": 15,
+  "train_end_exclusive_utc": "2024-01-03T00:05:00Z",
+  "valid_end_exclusive_utc": "2024-01-03T08:05:00Z",
+  "features": ["ret_1", "ret_3", "ret_12", "vol_12", "spread", "quote_count"],
+  "lgb": {
+    "loss": "mse",
+    "early_stopping_rounds": null,
+    "num_boost_round": 50,
+    "learning_rate": 0.05,
+    "num_leaves": 15,
+    "min_data_in_leaf": 20,
+    "feature_fraction": 1.0,
+    "bagging_fraction": 1.0,
+    "lambda_l2": 1.0,
+    "seed": 193003,
+    "bagging_seed": 193003,
+    "feature_fraction_seed": 193003,
+    "data_random_seed": 193003,
+    "deterministic": true,
+    "num_threads": 1,
+    "force_col_wise": true
+  }
+}
