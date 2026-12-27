@@ -27,7 +27,11 @@ Real Dukascopy use remains blocked: usage rights are unresolved, and no paired l
 
 ## QLAB-003
 
-Issue [#193](https://github.com/roelofgootjesgit/QuantMetrics-Suite/issues/193). Draft PR [#194](https://github.com/roelofgootjesgit/QuantMetrics-Suite/pull/194). Fixture-only single-instrument LightGBM baseline: [`experiments/QLAB-003/`](experiments/QLAB-003/). The fixture run tests mechanics only. Real-data research remains blocked.
+Issue [#193](https://github.com/roelofgootjesgit/QuantMetrics-Suite/issues/193). Merged in PR [#194](https://github.com/roelofgootjesgit/QuantMetrics-Suite/pull/194) at `918ee3056711f3822b96afcfeefba41d0aabf635`. Fixture-only single-instrument LightGBM baseline: [`experiments/QLAB-003/`](experiments/QLAB-003/). The fixture run tests mechanics only. Real-data research remains blocked.
+
+## QLAB-004
+
+Issue [#195](https://github.com/roelofgootjesgit/QuantMetrics-Suite/issues/195). Bar-based LightGBM research: [`experiments/QLAB-004/`](experiments/QLAB-004/). Eligibility is **BLOCKED** for real Parquet read and training. A synthetic fixture bar-path ran for mechanics only. Real training waits on a separate data-gate approval.
 
 ## Research sequence (proposed; not authorized execution)
 

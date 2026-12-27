@@ -3,3 +3,5 @@ __pycache__/
 .pytest_cache/
 experiments/QLAB-003/outputs/
 experiments/QLAB-003/fixtures/generated/
+experiments/QLAB-004/outputs/
+experiments/QLAB-004/fixtures/generated/
