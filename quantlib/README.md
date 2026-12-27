@@ -1,8 +1,8 @@
-# QuantLab — isolated Qlib research
+# QuantLib — isolated Qlib research
 
 Status: setup only; no experimental result, trading signal, or production integration is claimed.
 
-This directory links the upstream [Microsoft Qlib](https://github.com/microsoft/qlib) repository as a Git submodule at `quantlab/qlib`. The chosen reference is the published v0.9.8 release, commit `54355232463878d2eebb91fe0ee5fa7fa1f5976c`. The gitlink fixes the exact commit; do not track a moving branch automatically.
+This directory links the upstream [Microsoft Qlib](https://github.com/microsoft/qlib) repository as a Git submodule at `quantlib/qlib`. The chosen reference is the published v0.9.8 release, commit `54355232463878d2eebb91fe0ee5fa7fa1f5976c`. The gitlink fixes the exact commit; do not track a moving branch automatically.
 
 ## Objective
 
@@ -11,8 +11,8 @@ Evaluate whether existing Qlib research tools can support regime-adaptive resear
 ## Checkout (manual, after owner approval)
 
 ```bash
-git submodule update --init -- quantlab/qlib
-git -C quantlab/qlib rev-parse HEAD
+git submodule update --init -- quantlib/qlib
+git -C quantlib/qlib rev-parse HEAD
 ```
 
 Expected HEAD: `54355232463878d2eebb91fe0ee5fa7fa1f5976c`. Fetching source does not install or run it. Follow the [quick start for this release](https://github.com/microsoft/qlib/blob/v0.9.8/docs/introduction/quick.rst) only in a dedicated environment after dependency/data approval. Do not opt in to loading executable artifacts from unverified sources. See the [release notes](https://github.com/microsoft/qlib/releases/tag/v0.9.8).
