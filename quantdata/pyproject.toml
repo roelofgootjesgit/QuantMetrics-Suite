@@ -12,6 +12,7 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+store = ["pyarrow==26.0.1"]
 
 [project.scripts]
 quantdata = "quantdata.cli:main"
@@ -23,3 +24,6 @@ where = ["src"]
 pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = "-q"
+markers = [
+    "store: tests that require pyarrow==26.0.1",
+]
