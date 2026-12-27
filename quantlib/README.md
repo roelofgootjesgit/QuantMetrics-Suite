@@ -17,6 +17,14 @@ git -C quantlib/qlib rev-parse HEAD
 
 Expected HEAD: `54355232463878d2eebb91fe0ee5fa7fa1f5976c`. Fetching source does not install or run it. Follow the [quick start for this release](https://github.com/microsoft/qlib/blob/v0.9.8/docs/introduction/quick.rst) only in a dedicated environment after dependency/data approval. Do not opt in to loading executable artifacts from unverified sources. See the [release notes](https://github.com/microsoft/qlib/releases/tag/v0.9.8).
 
+## QLAB-002
+
+Issue [#191](https://github.com/roelofgootjesgit/QuantMetrics-Suite/issues/191). Draft PR [#192](https://github.com/roelofgootjesgit/QuantMetrics-Suite/pull/192).
+
+The fixture XAUUSD M5 adapter lives in [`xauusd_m5/`](xauusd_m5/). Audit, approved design, and fixture commands: [`experiments/QLAB-002/`](experiments/QLAB-002/).
+
+Design review APPROVE is recorded on `f9c8803fbdc4bb974cc03a3e2330a014c9526b71`. Real Dukascopy use remains blocked: usage rights are unresolved, and no paired local bid/ask quote files were approved. Fixture work does not authorize real market data, training, or a new backtest engine.
+
 ## Research sequence (proposed; not authorized execution)
 
 1. Reproduce the official LightGBM example with its matching example dataset. Record exact versions, commands, split, costs and output. This only tests setup, not XAUUSD edge.

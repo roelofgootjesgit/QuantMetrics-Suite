@@ -6,8 +6,12 @@ Issue: [#191](https://github.com/roelofgootjesgit/QuantMetrics-Suite/issues/191)
 Draft PR: [#192](https://github.com/roelofgootjesgit/QuantMetrics-Suite/pull/192)
 
 - [`AUDIT-001.md`](AUDIT-001.md) — QuantData, local Dukascopy metadata, rights, bid/ask
-- [`DESIGN-ADAPTER.md`](DESIGN-ADAPTER.md) — smallest quote-to-M5 adapter for one Qlib instrument
+- [`DESIGN-ADAPTER.md`](DESIGN-ADAPTER.md) — approved quote-to-M5 adapter design for one Qlib instrument
 - [`REVIEW-DESIGN.md`](REVIEW-DESIGN.md) — independent design review APPROVE on `f9c8803fbdc4bb974cc03a3e2330a014c9526b71`
+- Adapter code: [`../../xauusd_m5/`](../../xauusd_m5/)
+- Fixture: [`fixtures/xauusd_quotes_m5_minimal.csv`](fixtures/xauusd_quotes_m5_minimal.csv)
+
+The adapter reads immutable `timestamp_utc,bid,ask` quotes, aggregates causal M5 bars on `[t-5min, t)` labeled by close `t`, keeps missing complete windows as NaN on the Qlib calendar, and dumps one instrument `XAUUSD`. Mid is a feature only. Executable prices stay bid and ask.
 
 ## Fixture commands
 
@@ -23,4 +27,4 @@ Qlib load smoke, using an existing Qlib 0.9.8 interpreter:
 python -m unittest quantlib.tests.test_xauusd_m5_qlib_smoke -v
 ```
 
-QD-003 is parked and was not resumed. No download was performed. Local market-data files were not opened or modified.
+QD-003 is parked and was not resumed. No download was performed. Local market-data files were not opened or modified. Real-data use stays blocked until usage rights and an approved paired bid/ask path exist.
