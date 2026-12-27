@@ -1,6 +1,6 @@
 # QuantData → QuantLab: FTMO tick ingestion and research workplan
 
-**Status:** W1 REPAIR ROUND 1 — first independent design review on `06e78a0da12496d0ea9493715cc02cafb2e5fbc9` returned REQUEST CHANGES. Re-review pending on the new exact head. No implementation until APPROVE.
+**Status:** W1 REPAIR ROUND 2 — re-review on `ea913210a5756c30f628becec0031e32b557fa11` returned REQUEST CHANGES. Last allowed design repair. No implementation until APPROVE.
 **Issue:** [#197](https://github.com/roelofgootjesgit/QuantMetrics-Suite/issues/197) · **Draft PR:** [#198](https://github.com/roelofgootjesgit/QuantMetrics-Suite/pull/198) · **Base:** `468bf05917221d014e61a3dbf8fdb4f254881b5c` · **Date:** 2026-12-27 · **Importance:** 3 (ingestion / point-in-time).
 This is the single working plan for #197. Update the checklist and evidence in this file on the same task branch/PR. Root AGENTS.md, existing task contracts and safety rules take precedence. No separate orchestration project, parallel agent or governance sprint.
 
@@ -87,7 +87,7 @@ Use half-open windows [open, close), quote at close belongs to next window; stor
 | Step | Deliverable | Gate / status |
 |---|---|---|
 | W0 | Single workplan and branch tied to #197 | DONE on `94aa0700da0a3644097c42d74a9c3f92dabb2744` |
-| W1 | Freeze data contract, proposed CLI, schema/partitioning, tests, memory/disk target, actual data authorization limits | Repair round 1 after REQUEST CHANGES on `06e78a0`; pending re-review; no code or install beforehand |
+| W1 | Freeze data contract, proposed CLI, schema/partitioning, tests, memory/disk target, actual data authorization limits | Repair round 2 after REQUEST CHANGES on `ea91321`; pending final re-review; no code or install beforehand |
 | W2 | Minimal offline streaming importer + optional dependency config, offline fixtures and tests | After W1, use existing env/pin or stop if unavailable; no actual data read until cleared |
 | W3 | Local FTMO conversion, measured wall time, rows/s, peak RSS, disk, hashes and row reconciliation | Only once source time/provenance/rights and actual local processing separately approved under #197 |
 | W4 | Causal bars + FTMO M1 overlap quality report; terminal reproduction recipe | Scoped within same PR, or park if tick-only slice is necessary |
@@ -174,13 +174,16 @@ Still unknown, therefore not used as conversion authority:
 
 All bounds are naive FTMO source-clock times. UTC = source minus the listed offset. No `tzdata` dependency.
 
+This contract covers only the evidenced export window. Any source timestamp outside `[2025-12-29 00:00:00.000, 2026-12-25 00:00:00.000)` abort `TIMESTAMP_OUT_OF_CONTRACT`. The unbounded GMT+2 tails are forbidden.
+
 | Source interval | Offset | Disposition |
 |---|---|---|
-| `(-inf, 2026-03-08 07:00:00.000)` | GMT+2 | accept mapping |
+| `[2025-12-29 00:00:00.000, 2026-03-08 07:00:00.000)` | GMT+2 | accept mapping |
 | `[2026-03-08 07:00:00.000, 2026-03-08 11:00:00.000)` | none | abort `TIMESTAMP_TRANSITION_WINDOW` |
 | `[2026-03-08 11:00:00.000, 2026-11-01 08:00:00.000)` | GMT+3 | accept mapping |
 | `[2026-11-01 08:00:00.000, 2026-11-01 10:00:00.000)` | none | abort `TIMESTAMP_TRANSITION_WINDOW` |
-| `[2026-11-01 10:00:00.000, +inf)` | GMT+2 | accept mapping |
+| `[2026-11-01 10:00:00.000, 2026-12-25 00:00:00.000)` | GMT+2 | accept mapping |
+| outside `[2025-12-29 00:00:00.000, 2026-12-25 00:00:00.000)` | none | abort `TIMESTAMP_OUT_OF_CONTRACT` |
 
 Rationale: FTMO states GMT+2 until 8 Mar 2026 and GMT+3 from that Sunday; 26 Mar 2026 confirms GMT+3 across the European change; 22 Oct 2026 states GMT+3 until 2 Nov 2026 and GMT+2 thereafter, with the platform clock moving from 10:00 back to 09:00 on 1 Nov. The March notice gives a 07:00 GMT+2 to 11:00 GMT+3 unavailability window, not a one-hour skip. NY+7 would fold 08:00–09:00 on 1 Nov and is therefore not equivalent. The reject windows cover both the official unavailability/fold text and the NY+7 conflict. Fixture clocks:
 
@@ -191,6 +194,8 @@ Rationale: FTMO states GMT+2 until 8 Mar 2026 and GMT+3 from that Sunday; 26 Mar
 - `2026-11-01 08:00:00.000` → abort
 - `2026-11-01 09:30:00.000` → abort
 - `2026-11-01 10:00:00.000` → `2026-11-01 08:00:00.000Z`
+- `2025-12-28 23:59:59.999` → abort `TIMESTAMP_OUT_OF_CONTRACT`
+- `2026-12-25 00:00:00.000` → abort `TIMESTAMP_OUT_OF_CONTRACT`
 
 ### 9.2.2 Flag and blank disposition
 
@@ -213,17 +218,29 @@ Known mask bits: `2|4|8|16|32|64`. Blank BID/ASK meaning is sample-inferred.
 
 A rejected row is counted, written nowhere as an accepted tick, and does **not** update `bid_state`/`ask_state`. It also does not by itself reset state.
 
+Evaluation order for a parseable row, first match wins: `FLAGS_EMPTY`, `FLAGS_UNKNOWN_BITS`, `QUOTE_BOTH_BLANK`, `QUOTE_NON_POSITIVE`, `FLAG_QUOTE_MISMATCH`, then crossed-state check.
+
+Malformed text is not a parseable quote row:
+
+| Condition | Action | Reason |
+|---|---|---|
+| wrong column count | reject row | `ROW_TRUNCATED` / `ROW_EXTRA_COLUMNS` |
+| non-numeric BID/ASK/LAST/VOLUME/FLAGS | reject row | `FIELD_MALFORMED` |
+| decimal does not fit frozen precision/scale, including extra fractional digits | reject row | `FIELD_MALFORMED`; never round |
+| unparsable DATE/TIME | abort run | `TIMESTAMP_INVALID` |
+
 ### 9.2.3 Causal gap reset
 
 This rule is an implementation assumption, not an FTMO session calendar.
 
 - Compare each accepted row with the previous accepted row using `ts_utc`.
 - If there is no previous accepted row, state starts empty.
-- If `ts_utc - previous_accepted_ts_utc > 900` seconds, reset `bid_state` and `ask_state` to empty **before** applying the current row.
+- If `ts_utc - previous_accepted_ts_utc > 900` seconds, reset `bid_state` and `ask_state` to empty **before** applying the current row and **before** the crossed-state check.
 - A gap of exactly 900 seconds does **not** reset.
 - Rejected rows are ignored for gap measurement.
 - Equal timestamps never reset.
 - After reset, `quote_state_valid` stays false until both sides have been updated again and `ask_state >= bid_state`.
+- The first accepted row after a reset cannot be rejected as crossed against stale pre-gap state.
 
 ### 9.2.4 Abort versus reject
 
@@ -236,11 +253,13 @@ This rule is an implementation assumption, not an FTMO session calendar.
 | `--bars` supplied during W2 tick-only slice | abort run | `BARS_NOT_IN_SLICE` | none | no | 2 |
 | source timestamp in §9.2.1 reject window or unparsable time | abort run | `TIMESTAMP_TRANSITION_WINDOW` / `TIMESTAMP_INVALID` | none | no | 2 |
 | accepted or rejected parseable timestamp earlier than previous parseable timestamp | abort run | `TIMESTAMP_DISORDER` | none | no | 2 |
+| malformed row in §9.2.2 | reject row | `ROW_TRUNCATED` / `ROW_EXTRA_COLUMNS` / `FIELD_MALFORMED` | no state update | allowed | 0 if no abort |
 | row disposition reject in §9.2.2 | reject row | row reason | no state update | allowed | 0 if no abort |
 | after applying updates, both states present and `ask_state < bid_state` | reject row | `QUOTE_CROSSED` | no state update | allowed | 0 if no abort |
-| interruption / exception | abort run | `RUN_INTERRUPTED` | none | no | 2 |
+| zero accepted rows after a complete read | abort run | `NO_ACCEPTED_ROWS` | none | no | 2 |
+| interruption / unexpected exception | abort run | `RUN_INTERRUPTED` | none | no | 2 |
 
-A run with only row-level rejects may publish a success manifest if hashes and `accepted + rejected = source_rows` reconcile. Any abort leaves no success manifest and removes the staging directory.
+A run with only row-level rejects may publish a success manifest if at least one row is accepted and hashes plus `accepted + rejected = source_rows` reconcile. Any abort leaves no success manifest and removes the staging directory.
 
 W3 conversion remains blocked until all of the following are true: design APPROVE, W2 fixture PASS, a separately authorized **read-only preflight** records full-file tick SHA-256 and checks DST/session continuity against §9.2.1, and rights are no longer `UNKNOWN`. If tick continuity contradicts the frozen offset table, stop; do not convert. Preflight is not W3 conversion and writes no research dataset.
 
@@ -294,7 +313,7 @@ Tick Parquet columns:
 | `bid_state` | decimal128(12, 5) | causal carried bid after §9.2.3 |
 | `ask_state` | decimal128(12, 5) | causal carried ask after §9.2.3 |
 | `quote_state_valid` | bool | both states present and `ask_state >= bid_state` |
-| `mid_state` | decimal128(12, 5) | non-executable mid, null unless valid |
+| `mid_state` | decimal128(13, 6) | non-executable mid, null unless valid; exact half-increment allowed |
 | `spread_state` | decimal128(12, 5) | null unless valid |
 | `state_reset` | bool | true when §9.2.3 reset before this row |
 
@@ -324,7 +343,7 @@ Required files after a successful run:
 
 Manifest records source paths, byte lengths, SHA-256, schema, `source_id`, timezone contract, PyArrow/Python versions, coverage, partition list, row reconciliation, `research_eligible=false`, `availability_time_verified=false`, rights status, and command line with secrets omitted. Dataset ID = SHA-256 of canonical UTF-8 JSON of sorted relative output paths and file hashes, excluding the manifest itself and volatile run fields. Manifest hash is separate.
 
-Quality report records accepted/rejected/filtered counts, gap list, DST rejects, crossed/invalid quotes, disorder stops, M1 comparison if requested, wall time, rows/s, peak RSS, peak disk.
+Quality report records accepted/rejected counts by reason, gap-reset count, DST/out-of-contract/disorder abort reason if any, crossed/invalid quotes, M1 comparison only if W4 ran, wall time, rows/s, peak RSS, peak disk.
 
 ### 9.8 Tests for W2
 
@@ -332,13 +351,14 @@ Offline fixtures only. Existing `quantdata/tests` QD-002 suite must remain green
 
 New tests:
 
-- exact tick/M1 headers, UTF-8, TAB, CRLF
+- exact tick header, UTF-8, TAB, CRLF
 - sparse BID/ASK blanks with flags 6 and 4
-- every §9.2.2 mismatch row is rejected and does not update state
+- every §9.2.2 mismatch and malformed row is rejected and does not update state
 - equal timestamps preserve `source_row` order
 - out-of-order timestamp aborts with no success manifest
-- §9.2.1 fixture clocks, including abort windows
+- §9.2.1 fixture clocks, including abort windows and out-of-contract bounds
 - crossed quote rejects the row and leaves previous state unchanged
+- zero accepted rows abort with no success manifest
 - batch-size invariance of accepted ticks using `--block-size-bytes 65536` on a fixture larger than one block
 - gap of 900 seconds does not reset; 901 seconds resets
 - source hash and `accepted + rejected = source_rows`
@@ -364,7 +384,9 @@ W2 must not open the real Downloads CSVs. Representative fixture: at least 3 CSV
 - Design base: `94aa0700da0a3644097c42d74a9c3f92dabb2744`
 - First W1 head: `06e78a0da12496d0ea9493715cc02cafb2e5fbc9`
 - First review: REQUEST CHANGES on `06e78a0`; blockers were timezone equivalence, flag/blank mismatches, undefined gap reset, and abort/reject conflicts
-- Repair round: 1 of 2
+- Repair 1 head: `ea913210a5756c30f628becec0031e32b557fa11`
+- Second review: REQUEST CHANGES on `ea91321`; remaining blockers were unbounded timezone tails and missing malformed-row disposition
+- Repair round: 2 of 2
 - Changed files in W1: `quantdata/workplans/FTMO_TICK_INGESTION.md`
 - Commands: bounded header/tail reads; `python -c "import pyarrow"` → `23.0.1`, Zstd available; no importer tests yet
 - Real data processed: no
