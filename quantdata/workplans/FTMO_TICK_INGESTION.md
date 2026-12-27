@@ -456,4 +456,12 @@ Offline fixtures only for implementation: both supplied schemas, sparse updates,
 
 ### 11.3 Implementation status
 
-Design APPROVE on `d4f1a6dc4619a47fedf6ab1623a7eb922918e5e7`. Local implementation adds `quantdata preflight-ftmo` and fixture tests only. Full real-file scan remains **NOT_RUN** pending independent implementation review. W3b conversion, W4, R2, training and merge remain blocked. PASS would still be technical only.
+Design APPROVE on `d4f1a6dc4619a47fedf6ab1623a7eb922918e5e7`. Local implementation adds `quantdata preflight-ftmo` and fixture tests only. Implementation head `9fe9ceb407c42ff7b8f759fd64d5977eeb7da7b8` received external REQUEST CHANGES for B1 partial abort diagnostics and B2 fixture coverage/measurements. Owner authorized one bounded B1/B2 repair.
+
+Repair 1 evidence, synthetic fixtures only, Windows/CPython 3.14.4:
+- Command: `python -m pytest quantdata/tests -q` then counted rerun `python -m pytest quantdata/tests --tb=short` → **90 passed in 9.59s** (84 previous + 6 B1/B2 tests).
+- Representative PASS fixture: 5 tick rows / 262 bytes and 3 M1 rows / 248 bytes; `technical_status=PASS`, exit 0; elapsed **0.026 s**; peak RSS **49,463,296 bytes**.
+- B1 tests cover known tick disorder ordinal 2 and M1 disorder ordinal 2, with file kind, bytes/counts, first/last timestamps, `ordered=false`, incomplete hash and unscanned file `started=false`.
+- B2 tests cover interruption, contract-window bounds/out-of-contract, tick reject followed by M1 disorder ABORT/2, and invalid UTF-8 bytes.
+
+Full real-file scan remains **NOT_RUN** pending targeted independent re-review of B1/B2. W3b conversion, W4, R2, training and merge remain blocked. PASS would still be technical only.

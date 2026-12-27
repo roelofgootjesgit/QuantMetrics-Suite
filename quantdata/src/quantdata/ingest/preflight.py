@@ -60,6 +60,108 @@ class PreflightAbort(Exception):
         super().__init__(self.message)
 
 
+class ScanState:
+    """Bounded per-file scan diagnostics. Survives abort without row payloads."""
+
+    def __init__(self, kind: str) -> None:
+        self.kind = kind
+        self.started = False
+        self.complete = False
+        self.hash_complete = False
+        self.source_rows = 0
+        self.bytes_read = 0
+        self.abort_row: int | None = None
+        self.ordered = True
+        self.sha256: str | None = None
+        self.size_before: int | None = None
+        self.size_after: int | None = None
+        self.mtime_ns_before: int | None = None
+        self.mtime_ns_after: int | None = None
+        self.accepted = 0
+        self.rejected = 0
+        self.reject_reasons: dict[str, int] = {}
+        self.equal_timestamps = 0
+        self.adjacent_exact_duplicates = 0
+        self.gap_resets = 0
+        self.stale_valid_after_reject = 0
+        self.quote_state_valid = 0
+        self.quote_state_partial = 0
+        self.valid_rows = 0
+        self.invalid_rows = 0
+        self.invalid_reasons: dict[str, int] = {}
+        self.series = SeriesStats()
+
+    def mark_started(self) -> None:
+        self.started = True
+
+    def mark_disorder(self, source_row: int) -> None:
+        self.ordered = False
+        self.abort_row = source_row
+
+    def snapshot(self) -> dict[str, Any]:
+        if not self.started:
+            return {
+                "kind": self.kind,
+                "started": False,
+                "complete": False,
+                "hash_complete": False,
+            }
+        required = ["march_2026", "november_2026"] if self.kind == "ticks" else ["november_2026"]
+        payload: dict[str, Any] = {
+            "kind": self.kind,
+            "started": True,
+            "complete": self.complete,
+            "hash_complete": self.hash_complete,
+            "bytes_read": self.bytes_read,
+            "source_rows": self.source_rows,
+            "ordered": self.ordered,
+            "first_source": _fmt_source(self.series.first_source),
+            "last_source": _fmt_source(self.series.last_source),
+            "first_utc": _fmt_utc(self.series.first_utc),
+            "last_utc": _fmt_utc(self.series.last_utc),
+            "gap_stats": self.series.gap_stats(),
+            "transitions": self.series.coverage(required),
+            "transition_neighbors": self.series.neighbors(required),
+        }
+        if self.abort_row is not None:
+            payload["abort_row"] = self.abort_row
+        if self.size_before is not None:
+            payload["size_before"] = self.size_before
+        if self.size_after is not None:
+            payload["size_after"] = self.size_after
+        if self.mtime_ns_before is not None:
+            payload["mtime_ns_before"] = self.mtime_ns_before
+        if self.mtime_ns_after is not None:
+            payload["mtime_ns_after"] = self.mtime_ns_after
+        if self.hash_complete and self.sha256 is not None:
+            payload["sha256"] = self.sha256
+        if self.kind == "ticks":
+            payload.update(
+                {
+                    "accepted": self.accepted,
+                    "rejected": self.rejected,
+                    "reject_reasons": dict(self.reject_reasons),
+                    "equal_timestamps": self.equal_timestamps,
+                    "adjacent_exact_duplicates": self.adjacent_exact_duplicates,
+                    "gap_resets": self.gap_resets,
+                    "stale_valid_after_reject": self.stale_valid_after_reject,
+                    "quote_state_valid": self.quote_state_valid,
+                    "quote_state_partial": self.quote_state_partial,
+                    "valid_rows": self.valid_rows,
+                }
+            )
+        else:
+            payload.update(
+                {
+                    "valid_rows": self.valid_rows,
+                    "invalid_rows": self.invalid_rows,
+                    "invalid_reasons": dict(self.invalid_reasons),
+                    "price_basis": "UNKNOWN",
+                }
+            )
+        return payload
+
+
 class SeriesStats:
     """Bounded chronology, gap, and DST-window evidence. No row buffer."""
 
@@ -231,7 +333,7 @@ def _progress(kind: str, rows: int, nbytes: int, started: float) -> None:
     sys.stderr.flush()
 
 
-def _iter_lines(path: Path, hasher: hashlib._Hash, chunk_size: int):
+def _iter_lines(path: Path, hasher: hashlib._Hash, chunk_size: int, progress: dict[str, int]):
     leftover = b""
     bytes_read = 0
     first = True
@@ -242,6 +344,7 @@ def _iter_lines(path: Path, hasher: hashlib._Hash, chunk_size: int):
                 break
             hasher.update(chunk)
             bytes_read += len(chunk)
+            progress["bytes_read"] = bytes_read
             data = leftover + chunk
             leftover = b""
             start = 0
@@ -293,19 +396,25 @@ def _scan_file(
     chunk_size: int,
     started: float,
     row_handler: Callable[[list[str], int], None],
+    state: ScanState,
 ) -> dict[str, Any]:
+    state.mark_started()
     if not path.exists():
         raise PreflightAbort(reasons.INPUT_MISSING)
     if not path.is_file():
         raise PreflightAbort(reasons.INPUT_NOT_FILE)
     before = _meta(path)
+    state.size_before = before["size"]
+    state.mtime_ns_before = before["mtime_ns"]
     hasher = hashlib.sha256()
     rows = 0
     bytes_read = 0
     header_seen = False
     last_progress = started
+    progress = {"bytes_read": 0}
     try:
-        for raw, bytes_read in _iter_lines(path, hasher, chunk_size):
+        for raw, bytes_read in _iter_lines(path, hasher, chunk_size, progress):
+            state.bytes_read = bytes_read
             text = _decode_line(raw)
             if not header_seen:
                 if text != expected_header:
@@ -313,52 +422,71 @@ def _scan_file(
                 header_seen = True
                 continue
             rows += 1
-            row_handler(text.split("\t"), rows)
+            state.source_rows = rows
+            try:
+                row_handler(text.split("\t"), rows)
+            except PreflightAbort:
+                state.abort_row = rows
+                state.bytes_read = progress["bytes_read"]
+                raise
             now = time.perf_counter()
             if rows % PROGRESS_EVERY_ROWS == 0 or now - last_progress >= PROGRESS_EVERY_SECONDS:
                 _progress(kind, rows, bytes_read, started)
                 last_progress = now
+    except PreflightAbort:
+        state.bytes_read = progress["bytes_read"]
+        state.source_rows = rows
+        state.complete = False
+        state.hash_complete = False
+        raise
+    except KeyboardInterrupt:
+        state.bytes_read = progress["bytes_read"]
+        state.source_rows = rows
+        if rows:
+            state.abort_row = rows
+        state.complete = False
+        state.hash_complete = False
+        raise
     except OSError as exc:
+        state.bytes_read = progress["bytes_read"]
+        state.source_rows = rows
+        state.complete = False
+        state.hash_complete = False
         raise PreflightAbort(reasons.INPUT_UNREADABLE) from exc
     if not header_seen:
         raise PreflightAbort(reasons.HEADER_INVALID)
     after = _meta(path)
+    state.size_after = after["size"]
+    state.mtime_ns_after = after["mtime_ns"]
     if after != before:
+        state.complete = False
+        state.hash_complete = False
         raise PreflightAbort(FILE_MUTATED)
     digest = hasher.hexdigest()
+    state.sha256 = digest
+    state.bytes_read = bytes_read
+    state.source_rows = rows
+    state.complete = True
+    state.hash_complete = True
     _progress(kind, rows, bytes_read, started)
-    return {
-        "sha256": digest,
-        "bytes_read": bytes_read,
-        "size_before": before["size"],
-        "size_after": after["size"],
-        "mtime_ns_before": before["mtime_ns"],
-        "mtime_ns_after": after["mtime_ns"],
-        "source_rows": rows,
-        "complete": True,
-        "hash_complete": True,
-    }
+    return state.snapshot()
 
 
-def _scan_ticks(path: Path, chunk_size: int, started: float) -> dict[str, Any]:
-    state = QuoteState()
+def _scan_ticks(path: Path, chunk_size: int, started: float, scan: ScanState) -> dict[str, Any]:
+    quote = QuoteState()
     previous_source: datetime | None = None
     previous_utc: datetime | None = None
     previous_line: str | None = None
-    accepted = rejected = equal_ts = adjacent_dup = gap_resets = stale = 0
-    valid_state = partial_state = 0
-    reject_reasons: dict[str, int] = {}
-    series = SeriesStats()
 
     def handle(fields: list[str], source_row: int) -> None:
         nonlocal previous_source, previous_utc, previous_line
-        nonlocal accepted, rejected, equal_ts, adjacent_dup, gap_resets, stale
-        nonlocal valid_state, partial_state
         if len(fields) >= 2:
             _require_timestamp_text(fields[0], fields[1], millis=True)
         try:
-            result = classify_row(fields, source_row, state, previous_source)
+            result = classify_row(fields, source_row, quote, previous_source)
         except QuantdataError as exc:
+            if exc.reason_codes[0] == reasons.TIMESTAMP_DISORDER:
+                scan.mark_disorder(source_row)
             raise PreflightAbort(exc.reason_codes[0]) from exc
         if result.source_ts is None:
             raise PreflightAbort(reasons.TIMESTAMP_INVALID)
@@ -367,64 +495,43 @@ def _scan_ticks(path: Path, chunk_size: int, started: float) -> dict[str, Any]:
         except QuantdataError as exc:
             raise PreflightAbort(exc.reason_codes[0]) from exc
         if previous_utc is not None and ts_utc < previous_utc:
+            scan.mark_disorder(source_row)
             raise PreflightAbort(UTC_DISORDER)
         if previous_source is not None and result.source_ts == previous_source:
-            equal_ts += 1
+            scan.equal_timestamps += 1
         line_key = "\t".join(fields)
         if previous_line is not None and line_key == previous_line:
-            adjacent_dup += 1
+            scan.adjacent_exact_duplicates += 1
         previous_line = line_key
         previous_source = result.source_ts
         previous_utc = ts_utc
-        series.observe(result.source_ts, ts_utc)
+        scan.series.observe(result.source_ts, ts_utc)
         if not result.accepted:
-            rejected += 1
+            scan.rejected += 1
             code = result.reason or reasons.FIELD_MALFORMED
-            reject_reasons[code] = reject_reasons.get(code, 0) + 1
-            if state.bid is not None and state.ask is not None:
-                stale += 1
+            scan.reject_reasons[code] = scan.reject_reasons.get(code, 0) + 1
+            if quote.bid is not None and quote.ask is not None:
+                scan.stale_valid_after_reject += 1
             return
-        accepted += 1
+        scan.accepted += 1
+        scan.valid_rows = scan.accepted
         assert result.record is not None
         if result.record["state_reset"]:
-            gap_resets += 1
+            scan.gap_resets += 1
         if result.record["quote_state_valid"]:
-            valid_state += 1
+            scan.quote_state_valid += 1
         else:
-            partial_state += 1
+            scan.quote_state_partial += 1
 
-    scanned = _scan_file(
+    return _scan_file(
         path,
         expected_header=TICK_HEADER_LINE,
         kind="ticks",
         chunk_size=chunk_size,
         started=started,
         row_handler=handle,
+        state=scan,
     )
-    required = ["march_2026", "november_2026"]
-    scanned.update(
-        {
-            "accepted": accepted,
-            "rejected": rejected,
-            "reject_reasons": reject_reasons,
-            "equal_timestamps": equal_ts,
-            "adjacent_exact_duplicates": adjacent_dup,
-            "gap_resets": gap_resets,
-            "stale_valid_after_reject": stale,
-            "quote_state_valid": valid_state,
-            "quote_state_partial": partial_state,
-            "first_source": _fmt_source(series.first_source),
-            "last_source": _fmt_source(series.last_source),
-            "first_utc": _fmt_utc(series.first_utc),
-            "last_utc": _fmt_utc(series.last_utc),
-            "gap_stats": series.gap_stats(),
-            "transitions": series.coverage(required),
-            "transition_neighbors": series.neighbors(required),
-            "valid_rows": accepted,
-            "ordered": True,
-        }
-    )
-    return scanned
 
 
 def _parse_decimal(text: str) -> Decimal:
@@ -437,21 +544,16 @@ def _parse_decimal(text: str) -> Decimal:
     return value
 
 
-def _scan_m1(path: Path, chunk_size: int, started: float) -> dict[str, Any]:
+def _scan_m1(path: Path, chunk_size: int, started: float, scan: ScanState) -> dict[str, Any]:
     previous_source: datetime | None = None
     previous_utc: datetime | None = None
-    valid = invalid = 0
-    reasons_count: dict[str, int] = {}
-    series = SeriesStats()
 
     def fail(code: str) -> None:
-        nonlocal invalid
-        invalid += 1
-        reasons_count[code] = reasons_count.get(code, 0) + 1
+        scan.invalid_rows += 1
+        scan.invalid_reasons[code] = scan.invalid_reasons.get(code, 0) + 1
 
     def handle(fields: list[str], source_row: int) -> None:
-        nonlocal previous_source, previous_utc, valid
-        del source_row
+        nonlocal previous_source, previous_utc
         if len(fields) < 2:
             raise PreflightAbort(reasons.TIMESTAMP_INVALID)
         _require_timestamp_text(fields[0], fields[1], millis=False)
@@ -461,13 +563,15 @@ def _scan_m1(path: Path, chunk_size: int, started: float) -> dict[str, Any]:
         except QuantdataError as exc:
             raise PreflightAbort(exc.reason_codes[0]) from exc
         if previous_source is not None and source_ts < previous_source:
+            scan.mark_disorder(source_row)
             raise PreflightAbort(reasons.TIMESTAMP_DISORDER)
         if previous_utc is not None and ts_utc < previous_utc:
+            scan.mark_disorder(source_row)
             raise PreflightAbort(UTC_DISORDER)
         duplicate = previous_source is not None and source_ts == previous_source
         previous_source = source_ts
         previous_utc = ts_utc
-        series.observe(source_ts, ts_utc)
+        scan.series.observe(source_ts, ts_utc)
         if duplicate:
             fail(M1_DUPLICATE_TIMESTAMP)
             return
@@ -490,34 +594,17 @@ def _scan_m1(path: Path, chunk_size: int, started: float) -> dict[str, Any]:
         except (ValueError, InvalidOperation):
             fail(M1_STRUCTURAL)
             return
-        valid += 1
+        scan.valid_rows += 1
 
-    scanned = _scan_file(
+    return _scan_file(
         path,
         expected_header=M1_HEADER_LINE,
         kind="bars",
         chunk_size=chunk_size,
         started=started,
         row_handler=handle,
+        state=scan,
     )
-    required = ["november_2026"]
-    scanned.update(
-        {
-            "valid_rows": valid,
-            "invalid_rows": invalid,
-            "invalid_reasons": reasons_count,
-            "first_source": _fmt_source(series.first_source),
-            "last_source": _fmt_source(series.last_source),
-            "first_utc": _fmt_utc(series.first_utc),
-            "last_utc": _fmt_utc(series.last_utc),
-            "gap_stats": series.gap_stats(),
-            "transitions": series.coverage(required),
-            "transition_neighbors": series.neighbors(required),
-            "price_basis": "UNKNOWN",
-            "ordered": True,
-        }
-    )
-    return scanned
 
 
 def _intersection(ticks: dict[str, Any], bars: dict[str, Any]) -> dict[str, str | None]:
@@ -530,26 +617,35 @@ def _intersection(ticks: dict[str, Any], bars: dict[str, Any]) -> dict[str, str 
     return {"start_utc": start, "end_utc": end}
 
 
-def _incomplete(report: dict[str, Any]) -> dict[str, Any]:
-    payload = dict(report)
-    payload.setdefault("complete", False)
-    payload.setdefault("hash_complete", False)
-    payload["complete"] = False if not payload.get("complete") else payload["complete"]
-    if not payload.get("complete"):
-        payload["hash_complete"] = False
-        payload["sha256"] = payload.get("sha256")
-    return payload
-
-
 def abort_report(code: str, *, started: float | None = None, fail_reasons: list[str] | None = None,
                  ticks_report: dict[str, Any] | None = None, bars_report: dict[str, Any] | None = None) -> dict[str, Any]:
     rss, rss_reason = _peak_rss()
     elapsed = 0.0 if started is None else time.perf_counter() - started
-    ticks_payload = _incomplete(ticks_report or {})
-    bars_payload = _incomplete(bars_report or {})
+    ticks_payload = ticks_report or ScanState("ticks").snapshot()
+    bars_payload = bars_report or ScanState("bars").snapshot()
+    if not ticks_payload.get("complete"):
+        ticks_payload = dict(ticks_payload)
+        ticks_payload["complete"] = False
+        ticks_payload["hash_complete"] = False
+        ticks_payload.pop("sha256", None)
+    if not bars_payload.get("complete"):
+        bars_payload = dict(bars_payload)
+        bars_payload["complete"] = False
+        bars_payload["hash_complete"] = False
+        bars_payload.pop("sha256", None)
+    abort_file = None
+    abort_row = None
+    if ticks_payload.get("started") and not ticks_payload.get("complete"):
+        abort_file = "ticks"
+        abort_row = ticks_payload.get("abort_row")
+    elif bars_payload.get("started") and not bars_payload.get("complete"):
+        abort_file = "bars"
+        abort_row = bars_payload.get("abort_row")
     return {
         "technical_status": "ABORT",
         "abort_reason": code,
+        "abort_file": abort_file,
+        "abort_row": abort_row,
         "fail_reasons": fail_reasons or [],
         "ticks": ticks_payload,
         "bars": bars_payload,
@@ -573,8 +669,8 @@ def preflight_ftmo(
 ) -> tuple[dict[str, Any], int]:
     started = time.perf_counter()
     fail_reasons: list[str] = []
-    ticks_report: dict[str, Any] = {"complete": False, "hash_complete": False}
-    bars_report: dict[str, Any] = {"complete": False, "hash_complete": False}
+    ticks_scan = ScanState("ticks")
+    bars_scan = ScanState("bars")
 
     if source_timezone != TIMEZONE_CONTRACT:
         return abort_report(reasons.TIMEZONE_CONTRACT_DENIED, started=started), 2
@@ -582,35 +678,35 @@ def preflight_ftmo(
         return abort_report(DIGEST_SYNTAX, started=started), 2
 
     try:
-        ticks_report = _scan_ticks(Path(ticks), chunk_size, started)
-        bars_report = _scan_m1(Path(bars), chunk_size, started)
+        ticks_report = _scan_ticks(Path(ticks), chunk_size, started, ticks_scan)
+        bars_report = _scan_m1(Path(bars), chunk_size, started, bars_scan)
     except PreflightAbort as exc:
         return abort_report(
             exc.code,
             started=started,
-            ticks_report=ticks_report,
-            bars_report=bars_report,
+            ticks_report=ticks_scan.snapshot(),
+            bars_report=bars_scan.snapshot(),
         ), 2
     except QuantdataError as exc:
         return abort_report(
             exc.reason_codes[0],
             started=started,
-            ticks_report=ticks_report,
-            bars_report=bars_report,
+            ticks_report=ticks_scan.snapshot(),
+            bars_report=bars_scan.snapshot(),
         ), 2
     except KeyboardInterrupt:
         return abort_report(
             reasons.RUN_INTERRUPTED,
             started=started,
-            ticks_report=ticks_report,
-            bars_report=bars_report,
+            ticks_report=ticks_scan.snapshot(),
+            bars_report=bars_scan.snapshot(),
         ), 2
     except Exception:
         return abort_report(
             reasons.RUN_INTERRUPTED,
             started=started,
-            ticks_report=ticks_report,
-            bars_report=bars_report,
+            ticks_report=ticks_scan.snapshot(),
+            bars_report=bars_scan.snapshot(),
         ), 2
 
     if ticks_report["sha256"].lower() != ticks_sha256.lower():

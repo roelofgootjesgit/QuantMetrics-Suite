@@ -398,3 +398,153 @@ def test_timezone_denied_and_m1_disorder(tmp_path: Path) -> None:
     report, code = _run(ticks, bars)
     assert code == 2
     assert report["abort_reason"] == reasons.TIMESTAMP_DISORDER
+
+
+def _assert_no_payload_or_path(report: dict, ticks: Path, bars: Path) -> None:
+    dumped = json.dumps(report)
+    assert str(ticks) not in dumped
+    assert str(bars) not in dumped
+    assert "2000.10" not in dumped
+    assert "2000.40" not in dumped
+
+
+def test_tick_disorder_preserves_partial_diagnostics(tmp_path: Path) -> None:
+    ticks, bars = _pair(
+        tmp_path,
+        ticks=[
+            _tick("2026.03.08", "11:00:00.000", "2000.10", "2000.40", "6"),
+            _tick("2026.03.08", "06:59:59.999", "2000.11", "2000.41", "6"),
+        ],
+    )
+    report, code = _run(ticks, bars)
+    assert code == 2
+    assert report["technical_status"] == "ABORT"
+    assert report["abort_reason"] == reasons.TIMESTAMP_DISORDER
+    assert report["abort_file"] == "ticks"
+    assert report["abort_row"] == 2
+    assert report["ticks"]["kind"] == "ticks"
+    assert report["ticks"]["started"] is True
+    assert report["ticks"]["complete"] is False
+    assert report["ticks"]["hash_complete"] is False
+    assert "sha256" not in report["ticks"]
+    assert report["ticks"]["abort_row"] == 2
+    assert report["ticks"]["ordered"] is False
+    assert report["ticks"]["source_rows"] == 2
+    assert report["ticks"]["accepted"] == 1
+    assert report["ticks"]["bytes_read"] > 0
+    assert report["ticks"]["first_source"] == "2026-03-08 11:00:00"
+    assert report["ticks"]["last_source"] == "2026-03-08 11:00:00"
+    assert report["bars"]["kind"] == "bars"
+    assert report["bars"]["started"] is False
+    assert report["bars"]["complete"] is False
+    assert report["bars"]["hash_complete"] is False
+    _assert_no_payload_or_path(report, ticks, bars)
+
+
+def test_m1_disorder_preserves_partial_diagnostics(tmp_path: Path) -> None:
+    ticks, bars = _pair(
+        tmp_path,
+        bars=[
+            _m1("2026.11.01", "10:00:00"),
+            _m1("2026.11.01", "07:59:00"),
+        ],
+    )
+    report, code = _run(ticks, bars)
+    assert code == 2
+    assert report["technical_status"] == "ABORT"
+    assert report["abort_reason"] == reasons.TIMESTAMP_DISORDER
+    assert report["abort_file"] == "bars"
+    assert report["abort_row"] == 2
+    assert report["ticks"]["complete"] is True
+    assert report["ticks"]["hash_complete"] is True
+    assert report["bars"]["kind"] == "bars"
+    assert report["bars"]["started"] is True
+    assert report["bars"]["complete"] is False
+    assert report["bars"]["hash_complete"] is False
+    assert "sha256" not in report["bars"]
+    assert report["bars"]["abort_row"] == 2
+    assert report["bars"]["ordered"] is False
+    assert report["bars"]["source_rows"] == 2
+    assert report["bars"]["valid_rows"] == 1
+    assert report["bars"]["bytes_read"] > 0
+    assert report["bars"]["first_source"] == "2026-11-01 10:00:00"
+    assert report["bars"]["last_source"] == "2026-11-01 10:00:00"
+    _assert_no_payload_or_path(report, ticks, bars)
+
+
+def test_interruption_aborts_with_partial_scan(tmp_path: Path, monkeypatch) -> None:
+    ticks, bars = _pair(tmp_path)
+    from quantdata.ingest import preflight as module
+
+    real = module.classify_row
+    calls = {"n": 0}
+
+    def _interrupt(fields, source_row, state, previous_ts):
+        calls["n"] += 1
+        if calls["n"] >= 2:
+            raise KeyboardInterrupt
+        return real(fields, source_row, state, previous_ts)
+
+    monkeypatch.setattr(module, "classify_row", _interrupt)
+    report, code = _run(ticks, bars)
+    assert code == 2
+    assert report["technical_status"] == "ABORT"
+    assert report["abort_reason"] == reasons.RUN_INTERRUPTED
+    assert report["ticks"]["started"] is True
+    assert report["ticks"]["complete"] is False
+    assert report["ticks"]["hash_complete"] is False
+    assert report["ticks"]["accepted"] == 1
+    assert report["ticks"]["abort_row"] == 2
+    assert report["bars"]["started"] is False
+
+
+def test_contract_window_bounds_and_out_of_contract(tmp_path: Path) -> None:
+    ticks, bars = _pair(tmp_path)
+    report, code = _run(ticks, bars)
+    assert code == 0
+    assert report["ticks"]["first_utc"] == "2026-03-08T04:59:59.999000Z"
+    assert report["ticks"]["last_utc"] == "2026-11-01T08:00:00Z"
+
+    for stamp, reason in (
+        (("2026.03.08", "07:00:00.000"), reasons.TIMESTAMP_TRANSITION_WINDOW),
+        (("2026.11.01", "08:00:00.000"), reasons.TIMESTAMP_TRANSITION_WINDOW),
+        (("2026.11.01", "09:30:00.000"), reasons.TIMESTAMP_TRANSITION_WINDOW),
+        (("2025.12.28", "23:59:59.999"), reasons.TIMESTAMP_OUT_OF_CONTRACT),
+        (("2026.12.25", "00:00:00.000"), reasons.TIMESTAMP_OUT_OF_CONTRACT),
+    ):
+        bad_ticks, bad_bars = _pair(tmp_path, ticks=[_tick(stamp[0], stamp[1], "2000.10", "2000.40", "6")])
+        report, code = _run(bad_ticks, bad_bars)
+        assert code == 2
+        assert report["abort_reason"] == reason
+        assert report["ticks"]["complete"] is False
+        assert report["ticks"]["hash_complete"] is False
+
+
+def test_tick_reject_then_m1_disorder_aborts(tmp_path: Path) -> None:
+    ticks, bars = _pair(
+        tmp_path,
+        ticks=_pass_ticks() + [_tick("2026.11.01", "10:00:01.000", "abc", "2000.40", "6")],
+        bars=[_m1("2026.11.01", "10:00:00"), _m1("2026.11.01", "07:59:00")],
+    )
+    report, code = _run(ticks, bars)
+    assert code == 2
+    assert report["technical_status"] == "ABORT"
+    assert report["abort_reason"] == reasons.TIMESTAMP_DISORDER
+    assert report["ticks"]["complete"] is True
+    assert report["ticks"]["rejected"] == 1
+    assert report["bars"]["complete"] is False
+    assert report["bars"]["ordered"] is False
+    assert report["bars"]["abort_row"] == 2
+    assert report["abort_file"] == "bars"
+
+
+def test_invalid_utf8_bytes_abort(tmp_path: Path) -> None:
+    ticks, bars = _pair(tmp_path)
+    ticks.write_bytes(TICK_HEADER.encode("utf-8") + b"\xff\xfe\xfd\r\n")
+    report, code = _run(ticks, bars, ticks_sha256=_sha256(ticks))
+    assert code == 2
+    assert report["technical_status"] == "ABORT"
+    assert report["abort_reason"] == reasons.INPUT_NOT_UTF8
+    assert report["ticks"]["complete"] is False
+    assert report["ticks"]["hash_complete"] is False
+    assert report["bars"]["started"] is False
