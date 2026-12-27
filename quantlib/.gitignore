@@ -1,3 +1,5 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+experiments/QLAB-003/outputs/
+experiments/QLAB-003/fixtures/generated/
