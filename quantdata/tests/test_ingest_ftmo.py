@@ -287,6 +287,43 @@ def test_reject_classes_and_state_unchanged(tmp_path: Path) -> None:
     assert str(table.column("bid_state").to_pylist()[1]) == "2000.11000"
 
 
+def test_reject_does_not_mutate_carried_state(tmp_path: Path) -> None:
+    ticks = _write_ticks(
+        tmp_path / "carry.csv",
+        [
+            _row("2026.01.05", "01:05:00.000", "2000.10", "2000.40", "6"),
+            _row("2026.01.05", "01:05:01.000", "2000.50", "2000.40", "6"),
+            _row("2026.01.05", "01:05:02.000", "", "2000.41", "4"),
+        ],
+    )
+    out = tmp_path / "out"
+    result = ingest_ftmo(ticks=str(ticks), output=str(out), source_timezone=TIMEZONE_CONTRACT)
+    assert result["accepted"] == 2
+    assert result["rejected"] == 1
+    table = pq.read_table(next((out / "ticks").glob("*.parquet")))
+    assert table.column("source_row").to_pylist() == [1, 3]
+    assert str(table.column("bid_state").to_pylist()[1]) == "2000.10000"
+    assert str(table.column("ask_state").to_pylist()[1]) == "2000.41000"
+
+
+def test_abort_after_open_writer_cleans_staging(tmp_path: Path) -> None:
+    rows = []
+    start = datetime(2026, 1, 5, 1, 5, 0)
+    for index in range(10001):
+        stamp = start + timedelta(milliseconds=index)
+        rows.append(
+            _row(stamp.strftime("%Y.%m.%d"), stamp.strftime("%H:%M:%S.%f")[:-3], "2000.10", "2000.40", "6")
+        )
+    rows.append(_row("2026.01.05", "01:04:00.000", "2000.10", "2000.40", "6"))
+    ticks = _write_ticks(tmp_path / "abort.csv", rows)
+    out = tmp_path / "out"
+    with pytest.raises(QuantdataError) as abort:
+        ingest_ftmo(ticks=str(ticks), output=str(out), source_timezone=TIMEZONE_CONTRACT)
+    assert reasons.TIMESTAMP_DISORDER in abort.value.reason_codes
+    assert not out.exists()
+    assert list(tmp_path.glob("out.staging-*")) == []
+
+
 def test_oversized_decimal_after_row_group_cleans_staging(tmp_path: Path) -> None:
     rows = [_row("2026.01.05", "01:05:00.000", "2000.10", "2000.40", "6")]
     start = datetime(2026, 1, 5, 1, 5, 1)
@@ -310,15 +347,28 @@ def test_missing_pyarrow_fails_closed(tmp_path: Path, monkeypatch) -> None:
         tmp_path / "ticks.csv",
         [_row("2026.01.05", "01:05:00.000", "2000.10", "2000.40", "6")],
     )
+    import builtins
+    import pyarrow
 
-    def _missing():
-        raise QuantdataError(reasons.IMPORT_DEPENDENCY_MISSING, message="pyarrow is required")
+    real_import = builtins.__import__
 
-    monkeypatch.setattr("quantdata.ingest.engine._require_pyarrow", _missing)
+    def _blocked(name, *args, **kwargs):
+        if name == "pyarrow" or name.startswith("pyarrow."):
+            raise ImportError("blocked")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", _blocked)
     with pytest.raises(QuantdataError) as missing:
-        ingest_ftmo(ticks=str(ticks), output=str(tmp_path / "out"), source_timezone=TIMEZONE_CONTRACT)
+        ingest_ftmo(ticks=str(ticks), output=str(tmp_path / "missing"), source_timezone=TIMEZONE_CONTRACT)
     assert reasons.IMPORT_DEPENDENCY_MISSING in missing.value.reason_codes
-    assert not (tmp_path / "out").exists()
+    assert not (tmp_path / "missing").exists()
+
+    monkeypatch.setattr(builtins, "__import__", real_import)
+    monkeypatch.setattr(pyarrow, "__version__", "0.0.0")
+    with pytest.raises(QuantdataError) as wrong:
+        ingest_ftmo(ticks=str(ticks), output=str(tmp_path / "wrong"), source_timezone=TIMEZONE_CONTRACT)
+    assert reasons.IMPORT_DEPENDENCY_MISSING in wrong.value.reason_codes
+    assert not (tmp_path / "wrong").exists()
 
 
 def test_repeat_dataset_id(tmp_path: Path) -> None:

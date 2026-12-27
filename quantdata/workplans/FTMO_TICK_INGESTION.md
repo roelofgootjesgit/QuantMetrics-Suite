@@ -402,7 +402,9 @@ W2 must not open the real Downloads CSVs. Representative fixture: at least 3 CSV
 - Real Downloads CSVs opened: no
 - First W2 head: `41e70c7b09371329f2e60f901f70dde339cbd6c2`
 - First implementation review: REQUEST CHANGES on `41e70c7` (precision abort/staging leak, non-reproducible dataset_id, missing RSS/manifest evidence, missing required tests)
-- Repair round: 1 of 2
-- Tests: `python -m pytest quantdata/tests -q` → 67 passed
+- Repair 1 head: `2152b54a45654dad540a6fd0b99e772908622dda`
+- Second implementation review: REQUEST CHANGES on `2152b54` (tests only)
+- Repair round: 2 of 2
+- Tests: `python -m pytest quantdata/tests -q` → 69 passed
 - W3 blockers: FTMO local-storage/research rights remain `UNKNOWN`; full-file SHA-256/DST continuity preflight is not authorized
-- Next: implementation re-review on the repair head
+- Next: final implementation re-review on the repair-2 head
