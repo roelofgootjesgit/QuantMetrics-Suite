@@ -63,6 +63,19 @@ PYTHONPATH=quantdata/src python -m quantdata ingest-ftmo \
 
 W2 accepts offline fixtures only. `--bars` is denied until W4. Real Downloads CSVs stay unread until a later authorized preflight/W3. Output is staged, non-overwriting, and `research_eligible=false`.
 
+## FTMO read-only preflight (#197, W3a)
+
+```bash
+PYTHONPATH=quantdata/src python -m quantdata preflight-ftmo \
+  --ticks <local-ticks.csv> \
+  --bars <local-m1.csv> \
+  --source-timezone ftmo_mt5_gmt2_us_dst_v1 \
+  --ticks-sha256 <64-hex> \
+  --bars-sha256 <64-hex>
+```
+
+The command scans both local files read-only, hashes the same byte stream, and writes one JSON report to stdout. Progress goes to stderr without paths or row payloads. It does not call `ingest-ftmo`, write Parquet, or authorize conversion. `technical_status=PASS` is technical only: `rights_status=UNKNOWN`, `research_eligible=false`, `conversion_authorized=false`. Implementation tests use offline fixtures only; the real Downloads scan waits for independent implementation review.
+
 ## Decimal representation
 
 OHLC and volume use `decimal.Decimal` parsed from CSV text so binary floating-point rounding cannot change bound checks. The input hash remains the SHA-256 of the original stored bytes, not a re-serialized table.

@@ -453,3 +453,7 @@ Offline fixtures only for implementation: both supplied schemas, sparse updates,
 **Gate:** targeted external design review of §11 only on the exact new documentation head before implementation (ingestion/PIT, root AGENTS.md); afterward one local Cursor implementation on this same branch/PR, no automatic dispatch/cloud or parallel run. Targeted independent review of changed code and relevant CI on exact head before operator runs one authorized real read-only scan. No W1/W2 re-review absent direct regression; no extension of original repair budget without owner decision. Once the operator reports the full scan result, stop for separate rights/conversion decision. W3b conversion, W4 bars, W5 merge, R2 and QuantLab remain blocked/parked as previously defined.
 
 **W3a design repair 1:** targeted REQUEST CHANGES on `799efd204b2d8c8bed4df3c3d2b7670329c467ef` ([review evidence](https://github.com/roelofgootjesgit/QuantMetrics-Suite/pull/198#issuecomment-8130035141)); freeze aggregate status/exit and the 65,536-byte physical-line bound. No W1/W2 or code changes. Re-review these two blockers only on the next exact head.
+
+### 11.3 Implementation status
+
+Design APPROVE on `d4f1a6dc4619a47fedf6ab1623a7eb922918e5e7`. Local implementation adds `quantdata preflight-ftmo` and fixture tests only. Full real-file scan remains **NOT_RUN** pending independent implementation review. W3b conversion, W4, R2, training and merge remain blocked. PASS would still be technical only.

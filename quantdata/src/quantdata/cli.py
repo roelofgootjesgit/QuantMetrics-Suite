@@ -30,6 +30,12 @@ def build_parser() -> argparse.ArgumentParser:
     ingest.add_argument("--source-timezone", required=True, help="Must be ftmo_mt5_gmt2_us_dst_v1")
     ingest.add_argument("--bars", help="Denied in the W2 tick-only slice")
     ingest.add_argument("--block-size-bytes", type=int, default=8 * 1024 * 1024)
+    preflight = sub.add_parser("preflight-ftmo", help="Read-only FTMO tick and M1 preflight")
+    preflight.add_argument("--ticks", required=True, help="Local FTMO tick CSV path")
+    preflight.add_argument("--bars", required=True, help="Local FTMO M1 CSV path")
+    preflight.add_argument("--source-timezone", required=True, help="Must be ftmo_mt5_gmt2_us_dst_v1")
+    preflight.add_argument("--ticks-sha256", required=True, help="Expected tick file SHA-256")
+    preflight.add_argument("--bars-sha256", required=True, help="Expected M1 file SHA-256")
     validate = sub.add_parser("validate", help="Validate a local UTF-8 CSV fixture")
     validate.add_argument("--input", required=True, help="Local CSV fixture path")
     validate.add_argument("--calendar", required=True, help="Explicit synthetic calendar JSON")
@@ -67,8 +73,26 @@ def main(argv: Sequence[str] | None = None) -> int:
         args = parser.parse_args(args_list)
     except SystemExit as exc:
         code = exc.code
+        if args_list and args_list[0] == "preflight-ftmo" and code not in (0, None):
+            from quantdata.ingest.preflight import abort_report, dumps_report as dumps_preflight
+
+            sys.stdout.write(dumps_preflight(abort_report("CLI_INVALID")))
+            return 2
         return 2 if code not in (0, None) else 0
 
+    if args.command == "preflight-ftmo":
+        from quantdata.ingest.preflight import dumps_report as dumps_preflight
+        from quantdata.ingest.preflight import preflight_ftmo
+
+        report, code = preflight_ftmo(
+            ticks=args.ticks,
+            bars=args.bars,
+            source_timezone=args.source_timezone,
+            ticks_sha256=args.ticks_sha256,
+            bars_sha256=args.bars_sha256,
+        )
+        sys.stdout.write(dumps_preflight(report))
+        return code
     if args.command == "ingest-ftmo":
         from quantdata.ingest.engine import ingest_ftmo
 
