@@ -1,6 +1,6 @@
 # QuantData → QuantLab: FTMO tick ingestion and research workplan
 
-**Status:** W1 REPAIR ROUND 2 — re-review on `ea913210a5756c30f628becec0031e32b557fa11` returned REQUEST CHANGES. Last allowed design repair. No implementation until APPROVE.
+**Status:** W2 IMPLEMENTED on fixtures after W1 design APPROVE on `fd5f03e8a96df8c7d8b2e805ab1072c3f2a0ee54`. W3 real-data conversion remains blocked. No merge.
 **Issue:** [#197](https://github.com/roelofgootjesgit/QuantMetrics-Suite/issues/197) · **Draft PR:** [#198](https://github.com/roelofgootjesgit/QuantMetrics-Suite/pull/198) · **Base:** `468bf05917221d014e61a3dbf8fdb4f254881b5c` · **Date:** 2026-12-27 · **Importance:** 3 (ingestion / point-in-time).
 This is the single working plan for #197. Update the checklist and evidence in this file on the same task branch/PR. Root AGENTS.md, existing task contracts and safety rules take precedence. No separate orchestration project, parallel agent or governance sprint.
 
@@ -87,10 +87,10 @@ Use half-open windows [open, close), quote at close belongs to next window; stor
 | Step | Deliverable | Gate / status |
 |---|---|---|
 | W0 | Single workplan and branch tied to #197 | DONE on `94aa0700da0a3644097c42d74a9c3f92dabb2744` |
-| W1 | Freeze data contract, proposed CLI, schema/partitioning, tests, memory/disk target, actual data authorization limits | Repair round 2 after REQUEST CHANGES on `ea91321`; pending final re-review; no code or install beforehand |
-| W2 | Minimal offline streaming importer + optional dependency config, offline fixtures and tests | After W1, use existing env/pin or stop if unavailable; no actual data read until cleared |
-| W3 | Local FTMO conversion, measured wall time, rows/s, peak RSS, disk, hashes and row reconciliation | Only once source time/provenance/rights and actual local processing separately approved under #197 |
-| W4 | Causal bars + FTMO M1 overlap quality report; terminal reproduction recipe | Scoped within same PR, or park if tick-only slice is necessary |
+| W1 | Freeze data contract, proposed CLI, schema/partitioning, tests, memory/disk target, actual data authorization limits | APPROVE on `fd5f03e8a96df8c7d8b2e805ab1072c3f2a0ee54` after two design repair rounds |
+| W2 | Minimal offline streaming importer + optional dependency config, offline fixtures and tests | Implemented; fixture tests green; real Downloads CSVs not opened |
+| W3 | Local FTMO conversion, measured wall time, rows/s, peak RSS, disk, hashes and row reconciliation | BLOCKED: rights `UNKNOWN`; read-only full-file preflight not separately authorized |
+| W4 | Causal bars + FTMO M1 overlap quality report; terminal reproduction recipe | PARKED: tick-only slice; `--bars` denied |
 | W5 | Targeted independent implementation/evidence review, relevant CI, owner's merge decision | Exact-head APPROVE; max two blocker repairs; optional follow-ups backlog |
 | W6 | Handoff dataset version + manifest + quality to QuantLab; authorize historical #195 scope on this FTMO source | Separate research decision after eligibility; no training in #197 |
 
@@ -113,7 +113,7 @@ One local active task after WIP check. 2h initial implementation timebox after W
 
 ## 8. Handoff and current checkpoint
 
-**Next action:** one focused independent design review of W1 on the current draft PR SHA, not a full architecture review. Cursor continues on the same branch/PR and only implements after APPROVE. No code implemented yet, no test execution, no real data processing, no new dependency, no merge. If a necessary fact cannot be verified, state the single missing fact and continue only the permitted narrow scope.
+**Next action:** W3 remains blocked until rights evidence and a separately authorized read-only preflight exist. W5 implementation review can follow on the W2 head. No merge.
 
 Record after each slice: base/head SHA, changed files, commands/results, CI links, measured RAM/disk/time, data eligibility/limitations, reviewer verdict and exact SHA, owner decision, and next single action. Update this workplan/checklist instead of creating parallel plans.
 
@@ -389,5 +389,17 @@ W2 must not open the real Downloads CSVs. Representative fixture: at least 3 CSV
 - Repair round: 2 of 2
 - Changed files in W1: `quantdata/workplans/FTMO_TICK_INGESTION.md`
 - Commands: bounded header/tail reads; `python -c "import pyarrow"` → `23.0.1`, Zstd available; no importer tests yet
+- Final design review: APPROVE on `fd5f03e8a96df8c7d8b2e805ab1072c3f2a0ee54`
 - Real data processed: no
-- Next: independent design re-review on the repair head SHA
+- Next: W2 implementation
+
+## 10. W2 implementation record
+
+- Design approval SHA: `fd5f03e8a96df8c7d8b2e805ab1072c3f2a0ee54`
+- Slice: tick-only streaming importer in `quantdata/`
+- CLI: `quantdata ingest-ftmo --ticks --output --source-timezone ftmo_mt5_gmt2_us_dst_v1`
+- Dependency: existing `pyarrow==23.0.1`; optional extra declared; no install
+- Real Downloads CSVs opened: no
+- Tests: `python -m pytest quantdata/tests -q` → 63 passed
+- W3 blockers: FTMO local-storage/research rights remain `UNKNOWN`; full-file SHA-256/DST continuity preflight is not authorized
+- Next: owner decision on W3 preflight/rights; W5 implementation review after the W2 head is published

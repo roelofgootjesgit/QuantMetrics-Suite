@@ -6,7 +6,10 @@ import argparse
 import sys
 from typing import Sequence
 
+import json
+
 from quantdata.contract import FixtureRequest
+from quantdata.errors import QuantdataError
 from quantdata.report import dumps_report, empty_report, finalize_report
 from quantdata.validation.engine import validate_fixture
 from quantdata import reasons
@@ -21,6 +24,12 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     sub = parser.add_subparsers(dest="command")
+    ingest = sub.add_parser("ingest-ftmo", help="Stream a local FTMO MT5 tick CSV into Parquet")
+    ingest.add_argument("--ticks", required=True, help="Local FTMO tick CSV path")
+    ingest.add_argument("--output", required=True, help="New local output directory")
+    ingest.add_argument("--source-timezone", required=True, help="Must be ftmo_mt5_gmt2_us_dst_v1")
+    ingest.add_argument("--bars", help="Denied in the W2 tick-only slice")
+    ingest.add_argument("--block-size-bytes", type=int, default=8 * 1024 * 1024)
     validate = sub.add_parser("validate", help="Validate a local UTF-8 CSV fixture")
     validate.add_argument("--input", required=True, help="Local CSV fixture path")
     validate.add_argument("--calendar", required=True, help="Explicit synthetic calendar JSON")
@@ -60,6 +69,22 @@ def main(argv: Sequence[str] | None = None) -> int:
         code = exc.code
         return 2 if code not in (0, None) else 0
 
+    if args.command == "ingest-ftmo":
+        from quantdata.ingest.engine import ingest_ftmo
+
+        try:
+            result = ingest_ftmo(
+                ticks=args.ticks,
+                output=args.output,
+                source_timezone=args.source_timezone,
+                bars=args.bars,
+                block_size_bytes=args.block_size_bytes,
+            )
+        except QuantdataError as exc:
+            sys.stdout.write(json.dumps({"ok": False, "reason_codes": list(exc.reason_codes)}) + "\n")
+            return 2
+        sys.stdout.write(json.dumps({"ok": True, **result}, default=str) + "\n")
+        return 0
     if args.command != "validate":
         parser.print_help()
         return 2

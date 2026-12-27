@@ -50,6 +50,19 @@ Bounds: 8 MiB input, 10,000 rows, 31-day half-open request window. Invalid or pa
 
 Calendar JSON must declare `calendar_id`, `kind=synthetic_expected_utc_grid`, `vendor_sessions_claimed=false`, and a `closures` list of half-open aware intervals. Closed slots are reported separately. Missing expected bars deny the whole input. Candles are never fabricated.
 
+## FTMO tick ingest (#197, W2)
+
+Optional extra: `pip install -e "./quantdata[import]"` is **not** run in this sprint. Reuse an existing `pyarrow==23.0.1` interpreter. `quantdata validate` still works without PyArrow.
+
+```bash
+PYTHONPATH=quantdata/src python -m quantdata ingest-ftmo \
+  --ticks <local-ticks.csv> \
+  --output <new-local-dir> \
+  --source-timezone ftmo_mt5_gmt2_us_dst_v1
+```
+
+W2 accepts offline fixtures only. `--bars` is denied until W4. Real Downloads CSVs stay unread until a later authorized preflight/W3. Output is staged, non-overwriting, and `research_eligible=false`.
+
 ## Decimal representation
 
 OHLC and volume use `decimal.Decimal` parsed from CSV text so binary floating-point rounding cannot change bound checks. The input hash remains the SHA-256 of the original stored bytes, not a re-serialized table.
