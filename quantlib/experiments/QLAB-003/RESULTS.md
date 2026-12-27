@@ -17,6 +17,8 @@ python quantlib/qlab003/run_baseline.py
 python -m unittest quantlib.tests.test_qlab003_qlib_smoke quantlib.tests.test_xauusd_m5_qlib_smoke -v
 ```
 
+`test_training_only_fit` refits after perturbing validation/test rows and asserts the booster is unchanged, then perturbs train labels and asserts the booster changes.
+
 Python 3.12 without Qlib:
 
 ```powershell

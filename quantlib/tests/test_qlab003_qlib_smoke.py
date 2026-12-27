@@ -62,6 +62,33 @@ class Qlab003QlibSmokeTests(unittest.TestCase):
             self.assertEqual(pred1, pred2)
             self.assertIn("qlib-lgbmodel", pred1)
 
+    def test_training_only_fit(self) -> None:
+        if _QLIB is None:
+            self.skipTest("qlib is not installed in this interpreter")
+        script = (
+            "import json, sys, tempfile\n"
+            "from pathlib import Path\n"
+            f"sys.path.insert(0, r'{QUANTLIB}')\n"
+            "from qlab003.generate import write_quotes\n"
+            "from qlab003.features import build_samples\n"
+            "from qlab003.run_baseline import training_only_fit_probe\n"
+            "from xauusd_m5.aggregate import aggregate_m5\n"
+            "from xauusd_m5.quotes import load_quotes\n"
+            "path = Path(tempfile.mkdtemp()) / 'quotes.csv'\n"
+            "write_quotes(path)\n"
+            "samples = build_samples(aggregate_m5(load_quotes(path).quotes)).samples\n"
+            "print(json.dumps(training_only_fit_probe(samples)))\n"
+        )
+        completed = subprocess.run(
+            [sys.executable, "-c", script],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        result = json.loads(completed.stdout.strip().splitlines()[-1])
+        self.assertTrue(result["holdout_perturbation_unchanged"])
+        self.assertTrue(result["train_label_perturbation_changed"])
+
 
 if __name__ == "__main__":
     unittest.main()

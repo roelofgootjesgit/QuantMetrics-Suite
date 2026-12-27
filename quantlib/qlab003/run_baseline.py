@@ -13,7 +13,9 @@ REPO = QUANTLIB.parent
 if str(QUANTLIB) not in sys.path:
     sys.path.insert(0, str(QUANTLIB))
 
-from qlab003.features import FEATURE_NAMES, build_samples
+from dataclasses import replace
+
+from qlab003.features import FEATURE_NAMES, Sample, build_samples
 from qlab003.generate import SEED, write_quotes
 from qlab003.metrics import score_predictions
 from xauusd_m5.aggregate import aggregate_m5
@@ -44,6 +46,67 @@ def _import_qlib():
 
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _make_model(LGBModel):
+    config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    lgb_cfg = dict(config["lgb"])
+    return LGBModel(
+        loss=lgb_cfg.pop("loss"),
+        early_stopping_rounds=lgb_cfg.pop("early_stopping_rounds"),
+        num_boost_round=lgb_cfg.pop("num_boost_round"),
+        **lgb_cfg,
+    )
+
+
+def _init_qlib_for_fit(qlib, provider_uri: Path) -> None:
+    mlruns = (OUTPUT_DIR / "mlruns").resolve()
+    mlruns.mkdir(parents=True, exist_ok=True)
+    provider_uri.mkdir(parents=True, exist_ok=True)
+    qlib.init(
+        provider_uri=str(provider_uri),
+        region="us",
+        exp_manager={
+            "class": "MLflowExpManager",
+            "module_path": "qlib.workflow.expm",
+            "kwargs": {
+                "uri": mlruns.as_uri(),
+                "default_exp_name": "QLAB-003",
+            },
+        },
+    )
+
+
+def fit_model_string(samples: tuple[Sample, ...]) -> str:
+    """Fit LGBModel and return the booster text. Used by the training-only-fit test."""
+    _qlib, LGBModel, _D, build_dataset = _import_qlib()
+    model = _make_model(LGBModel)
+    model.fit(build_dataset(samples), verbose_eval=0)
+    return model.model.model_to_string()
+
+
+def training_only_fit_probe(samples: tuple[Sample, ...]) -> dict[str, bool]:
+    qlib, _LGBModel, _D, _build_dataset = _import_qlib()
+    _init_qlib_for_fit(qlib, OUTPUT_DIR / "qlib")
+    baseline = fit_model_string(samples)
+    holdout_perturbed = tuple(
+        replace(
+            sample,
+            features=tuple(value + 1.0 for value in sample.features),
+            label=sample.label + 1.0,
+        )
+        if sample.split in {"valid", "test"}
+        else sample
+        for sample in samples
+    )
+    train_perturbed = tuple(
+        replace(sample, label=sample.label + 1.0) if sample.split == "train" else sample
+        for sample in samples
+    )
+    return {
+        "holdout_perturbation_unchanged": fit_model_string(holdout_perturbed) == baseline,
+        "train_label_perturbation_changed": fit_model_string(train_perturbed) != baseline,
+    }
 
 
 def run(output_dir: Path | None = None) -> dict:
@@ -81,14 +144,7 @@ def run(output_dir: Path | None = None) -> dict:
 
     built = build_samples(result)
     dataset = build_dataset(built.samples)
-    config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-    lgb_cfg = dict(config["lgb"])
-    model = LGBModel(
-        loss=lgb_cfg.pop("loss"),
-        early_stopping_rounds=lgb_cfg.pop("early_stopping_rounds"),
-        num_boost_round=lgb_cfg.pop("num_boost_round"),
-        **lgb_cfg,
-    )
+    model = _make_model(LGBModel)
     model.fit(dataset, verbose_eval=0)
 
     pred_path = out / "predictions.csv"
