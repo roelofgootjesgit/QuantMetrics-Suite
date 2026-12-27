@@ -1,0 +1,2366 @@
+COMMAND: .\quantlib\.venv\Scripts\python.exe -m pip install -e .\quantlib\qlib
+
+START: 2026-12-27T10:50:11.8536575+01:00
+
+Obtaining file:///C:/Users/Gebruiker/quantmetrics-suite-quantlib-001/quantlib/qlib
+
+  Installing build dependencies: started
+
+  Installing build dependencies: finished with status 'done'
+
+  Checking if build backend supports build_editable: started
+
+  Checking if build backend supports build_editable: finished with status 'done'
+
+  Getting requirements to build editable: started
+
+  Getting requirements to build editable: finished with status 'done'
+
+  Preparing editable metadata (pyproject.toml): started
+
+  Preparing editable metadata (pyproject.toml): finished with status 'done'
+
+Collecting pyyaml (from pyqlib==0.9.8)
+
+  Obtaining dependency information for pyyaml from https://files.pythonhosted.org/packages/53/e8/1f393fa258c0f26d284e8d511b928106754871d2b62a1bb3365aaf220540/pyyaml-6.0.5-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading pyyaml-6.0.5-cp312-cp312-win_amd64.whl.metadata (2.4 kB)
+
+Requirement already satisfied: numpy in c:\users\gebruiker\quantmetrics-suite-quantlib-001\quantlib\.venv\lib\site-packages (from pyqlib==0.9.8) (2.5.5)
+
+Collecting pandas>=1.1 (from pyqlib==0.9.8)
+
+  Obtaining dependency information for pandas>=1.1 from https://files.pythonhosted.org/packages/c4/2f/df6247a8ae7aec2c14fe5adf0e423c0e66f72f9375e93bf96dde7f643699/pandas-3.1.2-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading pandas-3.1.2-cp312-cp312-win_amd64.whl.metadata (16 kB)
+
+Collecting mlflow<3.13 (from pyqlib==0.9.8)
+
+  Obtaining dependency information for mlflow<3.13 from https://files.pythonhosted.org/packages/da/1c/7cfd9f000bdea1e5da73aed75815e7c3c6fa6bea7dda3dc0448af4eda047/mlflow-3.12.2-py3-none-any.whl.metadata
+
+  Downloading mlflow-3.12.2-py3-none-any.whl.metadata (49 kB)
+
+     --------------------------------------- 49.2/49.2 kB 829.2 kB/s eta 0:00:00
+
+
+
+Collecting filelock<3.30,>=3.16.0 (from pyqlib==0.9.8)
+
+  Obtaining dependency information for filelock<3.30,>=3.16.0 from https://files.pythonhosted.org/packages/60/02/be4a57b60c7149b55b9e3b3c13f609cd8eb5307c751f22bd8fb8d262e75b/filelock-3.29.7-py3-none-any.whl.metadata
+
+  Downloading filelock-3.29.7-py3-none-any.whl.metadata (2.0 kB)
+
+Collecting redis (from pyqlib==0.9.8)
+
+  Obtaining dependency information for redis from https://files.pythonhosted.org/packages/e4/ac/32e3a507056214c5432fd1912784d1ba69330b0eef434873531c5b467994/redis-8.2.1-py3-none-any.whl.metadata
+
+  Downloading redis-8.2.1-py3-none-any.whl.metadata (18 kB)
+
+Collecting dill (from pyqlib==0.9.8)
+
+  Obtaining dependency information for dill from https://files.pythonhosted.org/packages/1e/77/dc8c558f7593132cf8fefec57c4f60c83b16941c574ac5f619abb3ae7933/dill-0.4.1-py3-none-any.whl.metadata
+
+  Downloading dill-0.4.1-py3-none-any.whl.metadata (10 kB)
+
+Collecting fire (from pyqlib==0.9.8)
+
+  Obtaining dependency information for fire from https://files.pythonhosted.org/packages/e5/4c/93d0f85318da65923e4b91c1c2ff03d8a458cbefebe3bc612a6693c7906d/fire-0.7.1-py3-none-any.whl.metadata
+
+  Downloading fire-0.7.1-py3-none-any.whl.metadata (5.8 kB)
+
+Collecting ruamel.yaml>=0.17.38 (from pyqlib==0.9.8)
+
+  Obtaining dependency information for ruamel.yaml>=0.17.38 from https://files.pythonhosted.org/packages/b8/0c/51f6841f1d84f404f92463fc2b1ba0da357ca1e3db6b7fbda26956c3b82a/ruamel_yaml-0.19.1-py3-none-any.whl.metadata
+
+  Downloading ruamel_yaml-0.19.1-py3-none-any.whl.metadata (16 kB)
+
+Collecting python-redis-lock (from pyqlib==0.9.8)
+
+  Obtaining dependency information for python-redis-lock from https://files.pythonhosted.org/packages/a7/b5/d2bb0d46b31620753ba2c976f97fb24d7e0f2fb1390a911f632d43fe1c1b/python_redis_lock-4.0.1-py3-none-any.whl.metadata
+
+  Downloading python_redis_lock-4.0.1-py3-none-any.whl.metadata (17 kB)
+
+Collecting tqdm (from pyqlib==0.9.8)
+
+  Obtaining dependency information for tqdm from https://files.pythonhosted.org/packages/62/3b/1be88874b4a3ba59026e1eb28bf3a1e9b56641162e86cbfd38baeb3282d9/tqdm-4.70.2-py3-none-any.whl.metadata
+
+  Downloading tqdm-4.70.2-py3-none-any.whl.metadata (57 kB)
+
+     ---------------------------------------- 57.2/57.2 kB 2.9 MB/s eta 0:00:00
+
+
+
+Collecting pymongo (from pyqlib==0.9.8)
+
+  Obtaining dependency information for pymongo from https://files.pythonhosted.org/packages/52/53/63d3abf16b30b8c785a595c0cc39c1968825b33e577f4ba5da2163c5701e/pymongo-4.20.3-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading pymongo-4.20.3-cp312-cp312-win_amd64.whl.metadata (10 kB)
+
+Collecting loguru (from pyqlib==0.9.8)
+
+  Obtaining dependency information for loguru from https://files.pythonhosted.org/packages/c8/00/9ee7c8da7342b1a5524bca9d036f89e7d1d1e5a6345c9623763eeeac941f/loguru-0.8.0-py3-none-any.whl.metadata
+
+  Downloading loguru-0.8.0-py3-none-any.whl.metadata (23 kB)
+
+Collecting lightgbm (from pyqlib==0.9.8)
+
+  Obtaining dependency information for lightgbm from https://files.pythonhosted.org/packages/d5/0b/c5c17d862b12ce292f24cd85d40f2f8f8981668fbdbd43fdc2625eccbc79/lightgbm-4.7.0-py3-none-win_amd64.whl.metadata
+
+  Downloading lightgbm-4.7.0-py3-none-win_amd64.whl.metadata (18 kB)
+
+Collecting gym (from pyqlib==0.9.8)
+
+  Downloading gym-0.26.2.tar.gz (721 kB)
+
+     -------------------------------------- 721.7/721.7 kB 11.5 MB/s eta 0:00:00
+
+
+
+  Installing build dependencies: started
+
+  Installing build dependencies: finished with status 'done'
+
+  Getting requirements to build wheel: started
+
+  Getting requirements to build wheel: finished with status 'done'
+
+  Preparing metadata (pyproject.toml): started
+
+  Preparing metadata (pyproject.toml): finished with status 'done'
+
+Collecting cvxpy (from pyqlib==0.9.8)
+
+  Obtaining dependency information for cvxpy from https://files.pythonhosted.org/packages/a0/88/c3055d169f910108f7be9108c6d9e9cbf7e0c2718dbe53e1ef1869578d15/cvxpy-1.10.0-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading cvxpy-1.10.0-cp312-cp312-win_amd64.whl.metadata (10 kB)
+
+Collecting joblib (from pyqlib==0.9.8)
+
+  Obtaining dependency information for joblib from https://files.pythonhosted.org/packages/18/53/84099323c2ec4be98d935f63c033ac4151ee83836ca1050ede3b3aadf155/joblib-1.6.0-py3-none-any.whl.metadata
+
+  Downloading joblib-1.6.0-py3-none-any.whl.metadata (6.5 kB)
+
+Collecting matplotlib (from pyqlib==0.9.8)
+
+  Obtaining dependency information for matplotlib from https://files.pythonhosted.org/packages/04/93/0d239bde12b308262265c2d98909b2f0ecad2b5deeae96241642e822e9c7/matplotlib-3.11.2-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading matplotlib-3.11.2-cp312-cp312-win_amd64.whl.metadata (80 kB)
+
+     ---------------------------------------- 80.3/80.3 kB 2.3 MB/s eta 0:00:00
+
+
+
+Collecting jupyter (from pyqlib==0.9.8)
+
+  Obtaining dependency information for jupyter from https://files.pythonhosted.org/packages/38/64/285f20a31679bf547b75602702f7800e74dbabae36ef324f716c02804753/jupyter-1.1.1-py2.py3-none-any.whl.metadata
+
+  Downloading jupyter-1.1.1-py2.py3-none-any.whl.metadata (2.0 kB)
+
+Collecting nbconvert (from pyqlib==0.9.8)
+
+  Obtaining dependency information for nbconvert from https://files.pythonhosted.org/packages/5c/3d/cb2692e9c8a7ea4207586c71ab62077365ca0a4db4d7da989b2db899a7fc/nbconvert-7.18.0-py3-none-any.whl.metadata
+
+  Downloading nbconvert-7.18.0-py3-none-any.whl.metadata (8.4 kB)
+
+Collecting pyarrow (from pyqlib==0.9.8)
+
+  Obtaining dependency information for pyarrow from https://files.pythonhosted.org/packages/f1/32/f816d0ae062a1cf85a5f936648ed5e20cf4c46c93c38910f5449a6686a27/pyarrow-27.0.0-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading pyarrow-27.0.0-cp312-cp312-win_amd64.whl.metadata (3.0 kB)
+
+Collecting pydantic-settings (from pyqlib==0.9.8)
+
+  Obtaining dependency information for pydantic-settings from https://files.pythonhosted.org/packages/d3/35/b4540541f66c9bd9508e44e1147af2032a43bed1f279a696c22dfa4e0e4e/pydantic_settings-2.16.4-py3-none-any.whl.metadata
+
+  Downloading pydantic_settings-2.16.4-py3-none-any.whl.metadata (4.0 kB)
+
+Requirement already satisfied: setuptools-scm in c:\users\gebruiker\quantmetrics-suite-quantlib-001\quantlib\.venv\lib\site-packages (from pyqlib==0.9.8) (10.3.4)
+
+Collecting mlflow-skinny==3.12.2 (from mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for mlflow-skinny==3.12.2 from https://files.pythonhosted.org/packages/e6/83/dacfe6416b2190e505cfb98730b09560b3e3faae4216a6a83c814a9ae4b8/mlflow_skinny-3.12.2-py3-none-any.whl.metadata
+
+  Downloading mlflow_skinny-3.12.2-py3-none-any.whl.metadata (50 kB)
+
+     ---------------------------------------- 50.0/50.0 kB 1.3 MB/s eta 0:00:00
+
+
+
+Collecting mlflow-tracing==3.12.2 (from mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for mlflow-tracing==3.12.2 from https://files.pythonhosted.org/packages/7f/d2/7de4ae16f5c98975780ad5a9790aae8682866f60c2997160b7d4b67ac11e/mlflow_tracing-3.12.2-py3-none-any.whl.metadata
+
+  Downloading mlflow_tracing-3.12.2-py3-none-any.whl.metadata (19 kB)
+
+Collecting Flask-CORS<7 (from mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for Flask-CORS<7 from https://files.pythonhosted.org/packages/49/55/5bb1a2d918e9f02f131e47a59032bae70e48050e986e941511fd737a935c/flask_cors-6.0.5-py3-none-any.whl.metadata
+
+  Downloading flask_cors-6.0.5-py3-none-any.whl.metadata (5.4 kB)
+
+Collecting Flask<4 (from mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for Flask<4 from https://files.pythonhosted.org/packages/7f/9c/34f6962f9b9e9c71f6e5ed806e0d0ff03c9d1b0b2340088a0cf4bce09b18/flask-3.1.3-py3-none-any.whl.metadata
+
+  Downloading flask-3.1.3-py3-none-any.whl.metadata (3.2 kB)
+
+Collecting aiohttp<4 (from mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for aiohttp<4 from https://files.pythonhosted.org/packages/ae/ce/1f08114679d49655b30a6e0a29858375c94b82c1de1a0bd0a20c2fee8b02/aiohttp-3.14.5-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading aiohttp-3.14.5-cp312-cp312-win_amd64.whl.metadata (8.5 kB)
+
+Collecting alembic!=1.10.0,<2 (from mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for alembic!=1.10.0,<2 from https://files.pythonhosted.org/packages/11/3c/8740f5b4e1bd57333e4f84265b9b6363da4f7cf70f5622dd1e2fde7a0bd5/alembic-1.20.1-py3-none-any.whl.metadata
+
+  Downloading alembic-1.20.1-py3-none-any.whl.metadata (7.3 kB)
+
+Collecting cryptography<47,>=43.0.0 (from mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for cryptography<47,>=43.0.0 from https://files.pythonhosted.org/packages/2b/02/7788f9fefa1d060ca68717c3901ae7fffa21ee087a90b7f23c7a603c32ae/cryptography-46.0.7-cp311-abi3-win_amd64.whl.metadata
+
+  Downloading cryptography-46.0.7-cp311-abi3-win_amd64.whl.metadata (5.7 kB)
+
+Collecting docker<8,>=4.0.0 (from mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for docker<8,>=4.0.0 from https://files.pythonhosted.org/packages/75/23/529140fe1aab80fc6992f93a706deec709140a6397439139a054e1515c45/docker-7.2.0-py3-none-any.whl.metadata
+
+  Downloading docker-7.2.0-py3-none-any.whl.metadata (3.8 kB)
+
+Collecting graphene<4 (from mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for graphene<4 from https://files.pythonhosted.org/packages/66/e0/61d8e98007182e6b2aca7cf65904721fb2e4bce0192272ab9cb6f69d8812/graphene-3.4.3-py2.py3-none-any.whl.metadata
+
+  Downloading graphene-3.4.3-py2.py3-none-any.whl.metadata (6.9 kB)
+
+Collecting huey<3,>=2.5.4 (from mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for huey<3,>=2.5.4 from https://files.pythonhosted.org/packages/1a/34/fae9ac8f1c3a552fd3f7ff652b94c78d219dedc5fce0c0a4232457760a00/huey-2.6.0-py3-none-any.whl.metadata
+
+  Downloading huey-2.6.0-py3-none-any.whl.metadata (4.3 kB)
+
+Collecting pandas>=1.1 (from pyqlib==0.9.8)
+
+  Obtaining dependency information for pandas>=1.1 from https://files.pythonhosted.org/packages/86/41/585a168330ff063014880a80d744219dbf1dd7a1c706e75ab3425a987384/pandas-2.3.3-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading pandas-2.3.3-cp312-cp312-win_amd64.whl.metadata (19 kB)
+
+Collecting pyarrow (from pyqlib==0.9.8)
+
+  Obtaining dependency information for pyarrow from https://files.pythonhosted.org/packages/f6/70/1fdda42d65b28b078e93d75d371b2185a61da89dda4def8ba6ba41ebdeb4/pyarrow-23.0.1-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading pyarrow-23.0.1-cp312-cp312-win_amd64.whl.metadata (3.1 kB)
+
+Collecting scikit-learn<2 (from mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for scikit-learn<2 from https://files.pythonhosted.org/packages/32/47/8d948270f42e8e6d64387e6c2317598429f0e290ad1d5fd937fdc6ad7eaa/scikit_learn-1.10.0-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading scikit_learn-1.10.0-cp312-cp312-win_amd64.whl.metadata (9.3 kB)
+
+Collecting scipy<2 (from mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for scipy<2 from https://files.pythonhosted.org/packages/39/e7/979fd14e75008623df31ba70d6bb144700f68feadcea042021c06a05bf82/scipy-1.18.1-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading scipy-1.18.1-cp312-cp312-win_amd64.whl.metadata (61 kB)
+
+     ---------------------------------------- 61.2/61.2 kB ? eta 0:00:00
+
+
+
+Collecting skops<1 (from mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for skops<1 from https://files.pythonhosted.org/packages/44/a3/08ae9ea7f7c16e20a447d9289dce40f06f52607ed9a39f554a8426d96ba3/skops-0.16.0-py3-none-any.whl.metadata
+
+  Downloading skops-0.16.0-py3-none-any.whl.metadata (4.3 kB)
+
+Collecting sqlalchemy<3,>=1.4.0 (from mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for sqlalchemy<3,>=1.4.0 from https://files.pythonhosted.org/packages/29/ac/555f1b086d0ad64292e7f92f5747fb1a456eee91b77ad798410e2a868308/sqlalchemy-2.1.10-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading sqlalchemy-2.1.10-cp312-cp312-win_amd64.whl.metadata (9.9 kB)
+
+Collecting waitress<4 (from mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for waitress<4 from https://files.pythonhosted.org/packages/8d/57/a27182528c90ef38d82b636a11f606b0cbb0e17588ed205435f8affe3368/waitress-3.0.2-py3-none-any.whl.metadata
+
+  Downloading waitress-3.0.2-py3-none-any.whl.metadata (5.8 kB)
+
+Collecting cachetools<8,>=5.0.0 (from mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for cachetools<8,>=5.0.0 from https://files.pythonhosted.org/packages/36/4b/7d68cdacd9a19501d2adf5d3a1f67e8cc841b807492a85dc56fd3a75d104/cachetools-7.3.6-py3-none-any.whl.metadata
+
+  Downloading cachetools-7.3.6-py3-none-any.whl.metadata (5.5 kB)
+
+Collecting click<9,>=7.0 (from mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for click<9,>=7.0 from https://files.pythonhosted.org/packages/31/7d/164b7ffc8624fe9efb4221bf9af485d5c1e41b9ae118045d2b6dc5457d8b/click-8.5.1-py3-none-any.whl.metadata
+
+  Downloading click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+
+Collecting cloudpickle<4 (from mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for cloudpickle<4 from https://files.pythonhosted.org/packages/a4/42/3b121b42b114919ffc6195a81c1c7065a465f62f46477fbdb87a07699e51/cloudpickle-3.1.3-py3-none-any.whl.metadata
+
+  Downloading cloudpickle-3.1.3-py3-none-any.whl.metadata (7.1 kB)
+
+Collecting databricks-sdk<1,>=0.20.0 (from mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for databricks-sdk<1,>=0.20.0 from https://files.pythonhosted.org/packages/f2/02/bcb9ab0f0299531fec5bc1b35c5f53aef0486916ea3417b821bdf8b9c136/databricks_sdk-0.180.0-py3-none-any.whl.metadata
+
+  Downloading databricks_sdk-0.180.0-py3-none-any.whl.metadata (44 kB)
+
+     ---------------------------------------- 44.8/44.8 kB ? eta 0:00:00
+
+
+
+Collecting fastapi<1 (from mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for fastapi<1 from https://files.pythonhosted.org/packages/53/a8/a3e5c64bf73a47ed5dcaebffa8f870e141cb764cc77315a99f88cf3e2962/fastapi-0.168.5-py3-none-any.whl.metadata
+
+  Downloading fastapi-0.168.5-py3-none-any.whl.metadata (27 kB)
+
+Collecting gitpython<4,>=3.1.9 (from mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for gitpython<4,>=3.1.9 from https://files.pythonhosted.org/packages/6b/50/2a923c4dc02522ff9567f07c67ed1deca6d5fa9474f4708168b8088dfa37/gitpython-3.2.1-py3-none-any.whl.metadata
+
+  Downloading gitpython-3.2.1-py3-none-any.whl.metadata (13 kB)
+
+Collecting importlib_metadata!=4.7.0,<10,>=3.7.0 (from mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for importlib_metadata!=4.7.0,<10,>=3.7.0 from https://files.pythonhosted.org/packages/a4/9f/2e33795e8765420ac43de1f29fe3d827ab4eaa45cbcf4a5de83555a3f9dd/importlib_metadata-9.1.0-py3-none-any.whl.metadata
+
+  Downloading importlib_metadata-9.1.0-py3-none-any.whl.metadata (4.5 kB)
+
+Collecting opentelemetry-api<3,>=1.9.0 (from mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for opentelemetry-api<3,>=1.9.0 from https://files.pythonhosted.org/packages/df/7a/5fb1f2575720f2eede57a24fa0b30a44b12e38d3ca1ca1268a4df2b6475b/opentelemetry_api-1.46.2-py3-none-any.whl.metadata
+
+  Downloading opentelemetry_api-1.46.2-py3-none-any.whl.metadata (1.5 kB)
+
+Collecting opentelemetry-proto<3,>=1.9.0 (from mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for opentelemetry-proto<3,>=1.9.0 from https://files.pythonhosted.org/packages/35/f2/07656f29a3b5a5b2377dc7bf2782c8b234313610473055897fac0b57571a/opentelemetry_proto-1.46.2-py3-none-any.whl.metadata
+
+  Downloading opentelemetry_proto-1.46.2-py3-none-any.whl.metadata (2.4 kB)
+
+Collecting opentelemetry-sdk<3,>=1.9.0 (from mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for opentelemetry-sdk<3,>=1.9.0 from https://files.pythonhosted.org/packages/d6/c7/68a49e841ce753490b6ce27f3d7ff4d7826cbf720bc41207d5e6c6f097c9/opentelemetry_sdk-1.46.2-py3-none-any.whl.metadata
+
+  Downloading opentelemetry_sdk-1.46.2-py3-none-any.whl.metadata (1.7 kB)
+
+Requirement already satisfied: packaging<27 in c:\users\gebruiker\quantmetrics-suite-quantlib-001\quantlib\.venv\lib\site-packages (from mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8) (26.4)
+
+Collecting protobuf<8,>=3.12.0 (from mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for protobuf<8,>=3.12.0 from https://files.pythonhosted.org/packages/42/58/ad17a11e101083565f338e9d21aa31bff4a10a81cbfec25f3dc6153bee11/protobuf-7.37.1-cp310-abi3-win_amd64.whl.metadata
+
+  Downloading protobuf-7.37.1-cp310-abi3-win_amd64.whl.metadata (587 bytes)
+
+Collecting pydantic<3,>=2.0.0 (from mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for pydantic<3,>=2.0.0 from https://files.pythonhosted.org/packages/8a/8c/824a686c4ba815ddb0722f9e66272088bccd4e1ae1d2f7015375e4a4fc7f/pydantic-2.14.4-py3-none-any.whl.metadata
+
+  Downloading pydantic-2.14.4-py3-none-any.whl.metadata (143 kB)
+
+     --------------------------------------- 144.0/144.0 kB 8.4 MB/s eta 0:00:00
+
+
+
+Collecting python-dotenv<2,>=0.19.0 (from mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for python-dotenv<2,>=0.19.0 from https://files.pythonhosted.org/packages/d8/a4/fcf237989bf55cbec89815d0520bc804748ff216537b905b8bc1efa902b6/python_dotenv-1.2.5-py3-none-any.whl.metadata
+
+  Downloading python_dotenv-1.2.5-py3-none-any.whl.metadata (33 kB)
+
+Collecting requests<3,>=2.17.3 (from mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for requests<3,>=2.17.3 from https://files.pythonhosted.org/packages/a0/f4/c67b0b3f1b9245e8d266f0f112c500d50e5b4e83cb6f3b71b6528104182a/requests-2.34.2-py3-none-any.whl.metadata
+
+  Downloading requests-2.34.2-py3-none-any.whl.metadata (4.8 kB)
+
+Collecting sqlparse<1,>=0.4.0 (from mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for sqlparse<1,>=0.4.0 from https://files.pythonhosted.org/packages/df/ff/2fee788e82e75be8f210c65c5d103bf44c880e3769c884652a4cd911b8ba/sqlparse-0.6.1-py3-none-any.whl.metadata
+
+  Downloading sqlparse-0.6.1-py3-none-any.whl.metadata (6.9 kB)
+
+Collecting starlette<1 (from mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for starlette<1 from https://files.pythonhosted.org/packages/81/0d/13d1d239a25cbfb19e740db83143e95c772a1fe10202dda4b76792b114dd/starlette-0.52.1-py3-none-any.whl.metadata
+
+  Downloading starlette-0.52.1-py3-none-any.whl.metadata (6.3 kB)
+
+Collecting typing-extensions<5,>=4.0.0 (from mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for typing-extensions<5,>=4.0.0 from https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl.metadata
+
+  Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+
+Collecting uvicorn<1 (from mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for uvicorn<1 from https://files.pythonhosted.org/packages/0c/91/6f86d2781c752382f77f9b7f1dbbbaafd5172e9cc7b36a9804f99a0d9007/uvicorn-0.58.0-py3-none-any.whl.metadata
+
+  Downloading uvicorn-0.58.0-py3-none-any.whl.metadata (6.8 kB)
+
+Collecting contourpy>=1.0.1 (from matplotlib->pyqlib==0.9.8)
+
+  Obtaining dependency information for contourpy>=1.0.1 from https://files.pythonhosted.org/packages/50/a9/dab08786bb4d77ef9a046b3c1be923be4e73c5d07d91f5a54e8ea9b09e41/contourpy-1.4.0-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading contourpy-1.4.0-cp312-cp312-win_amd64.whl.metadata (3.8 kB)
+
+Collecting cycler>=0.10 (from matplotlib->pyqlib==0.9.8)
+
+  Obtaining dependency information for cycler>=0.10 from https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb316b96de511b418c53d245aae6/cycler-0.12.1-py3-none-any.whl.metadata
+
+  Downloading cycler-0.12.1-py3-none-any.whl.metadata (3.8 kB)
+
+Collecting fonttools>=4.28.2 (from matplotlib->pyqlib==0.9.8)
+
+  Obtaining dependency information for fonttools>=4.28.2 from https://files.pythonhosted.org/packages/37/a4/c64ac8a6259a43b00e1690898d25df897cc6ccdd61b3336c49048ed7e5bc/fonttools-4.69.1-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading fonttools-4.69.1-cp312-cp312-win_amd64.whl.metadata (150 kB)
+
+     --------------------------------------- 150.5/150.5 kB 8.8 MB/s eta 0:00:00
+
+
+
+Collecting kiwisolver>=1.3.1 (from matplotlib->pyqlib==0.9.8)
+
+  Obtaining dependency information for kiwisolver>=1.3.1 from https://files.pythonhosted.org/packages/6e/7c/7b210498f9f92e1cd7855f260fa69ef056881087b199ee20c208f0e4189a/kiwisolver-1.5.1-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading kiwisolver-1.5.1-cp312-cp312-win_amd64.whl.metadata (5.2 kB)
+
+Collecting pillow>=9 (from matplotlib->pyqlib==0.9.8)
+
+  Obtaining dependency information for pillow>=9 from https://files.pythonhosted.org/packages/ff/cd/73a79ecdc822076002eb24b5e1e4a530b0bb5310fcb6d239abbec877110b/pillow-13.0.0-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading pillow-13.0.0-cp312-cp312-win_amd64.whl.metadata (9.3 kB)
+
+Collecting pyparsing>=3 (from matplotlib->pyqlib==0.9.8)
+
+  Obtaining dependency information for pyparsing>=3 from https://files.pythonhosted.org/packages/ec/8b/ce4d6756098c77d74e9a6d7c9c3f705d72c66f9e05f4af7a0305c6a2dbb3/pyparsing-3.3.4-py3-none-any.whl.metadata
+
+  Downloading pyparsing-3.3.4-py3-none-any.whl.metadata (5.8 kB)
+
+Collecting python-dateutil>=2.7 (from matplotlib->pyqlib==0.9.8)
+
+  Obtaining dependency information for python-dateutil>=2.7 from https://files.pythonhosted.org/packages/2f/a9/52b89563d154433d79b51ed1eb4842bf7334cb2696891a7fe135618853d7/python_dateutil-4.0.0-py3-none-any.whl.metadata
+
+  Downloading python_dateutil-4.0.0-py3-none-any.whl.metadata (7.3 kB)
+
+Collecting pytz>=2020.1 (from pandas>=1.1->pyqlib==0.9.8)
+
+  Obtaining dependency information for pytz>=2020.1 from https://files.pythonhosted.org/packages/b6/25/564f3fc5b70c1398d706c51f2b1470d0ea0b1b2f96fee67877b6f5bdf3b6/pytz-2026.6-py2.py3-none-any.whl.metadata
+
+  Downloading pytz-2026.6-py2.py3-none-any.whl.metadata (22 kB)
+
+Collecting tzdata>=2022.7 (from pandas>=1.1->pyqlib==0.9.8)
+
+  Obtaining dependency information for tzdata>=2022.7 from https://files.pythonhosted.org/packages/0a/66/9a06c2227fedfd4919f0eaaa8b94377d9730882a7e4f95823c9a331ab5e1/tzdata-2026.6-py2.py3-none-any.whl.metadata
+
+  Downloading tzdata-2026.6-py2.py3-none-any.whl.metadata (1.4 kB)
+
+Collecting osqp>=1.0.0 (from cvxpy->pyqlib==0.9.8)
+
+  Obtaining dependency information for osqp>=1.0.0 from https://files.pythonhosted.org/packages/c4/4b/6a1e4f5aa28117bc0a78be5e9f4071b6a11c00a33a01bc673c3faf2a0a65/osqp-1.1.3-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading osqp-1.1.3-cp312-cp312-win_amd64.whl.metadata (2.2 kB)
+
+Collecting clarabel>=0.5.0 (from cvxpy->pyqlib==0.9.8)
+
+  Obtaining dependency information for clarabel>=0.5.0 from https://files.pythonhosted.org/packages/41/e6/4eee3062088c221e5a18b054e51c69f616e0bb0dc1b0a1a5e0fe90dfa18e/clarabel-0.11.1-cp39-abi3-win_amd64.whl.metadata
+
+  Downloading clarabel-0.11.1-cp39-abi3-win_amd64.whl.metadata (4.9 kB)
+
+Collecting scs>=3.2.4.post1 (from cvxpy->pyqlib==0.9.8)
+
+  Obtaining dependency information for scs>=3.2.4.post1 from https://files.pythonhosted.org/packages/4d/96/10be6190493a5f55fc3f4c7f85cfee4a564c80fea617a750f36329c45b0a/scs-3.4.0-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading scs-3.4.0-cp312-cp312-win_amd64.whl.metadata (12 kB)
+
+Collecting highspy>=1.14.0 (from cvxpy->pyqlib==0.9.8)
+
+  Obtaining dependency information for highspy>=1.14.0 from https://files.pythonhosted.org/packages/e9/52/501676399b0e6adba1a5b386e2096f0bd8b09dfc5b1f8a47d70725f2a046/highspy-1.16.1-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading highspy-1.16.1-cp312-cp312-win_amd64.whl.metadata (12 kB)
+
+Collecting qdldl>=0.1.7.post0 (from cvxpy->pyqlib==0.9.8)
+
+  Obtaining dependency information for qdldl>=0.1.7.post0 from https://files.pythonhosted.org/packages/d4/19/b30374cd37f145c4ee086642eca46c1a0b29d16027e02417b825d3708602/qdldl-0.1.9.post1-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading qdldl-0.1.9.post1-cp312-cp312-win_amd64.whl.metadata (2.0 kB)
+
+Collecting sparsediffpy<0.11.0,>=0.10.0 (from cvxpy->pyqlib==0.9.8)
+
+  Obtaining dependency information for sparsediffpy<0.11.0,>=0.10.0 from https://files.pythonhosted.org/packages/a5/b8/b039e23f5763711c55415949a27401078a67b74c525b3063ad5e199dccbf/sparsediffpy-0.10.0-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading sparsediffpy-0.10.0-cp312-cp312-win_amd64.whl.metadata (6.4 kB)
+
+Collecting termcolor (from fire->pyqlib==0.9.8)
+
+  Obtaining dependency information for termcolor from https://files.pythonhosted.org/packages/af/8c/27924909b4745a90d931978b76d182b9fb3372e5b88dea6f0221e647ab7b/termcolor-3.4.0-py3-none-any.whl.metadata
+
+  Downloading termcolor-3.4.0-py3-none-any.whl.metadata (8.1 kB)
+
+Collecting gym_notices>=0.0.4 (from gym->pyqlib==0.9.8)
+
+  Obtaining dependency information for gym_notices>=0.0.4 from https://files.pythonhosted.org/packages/41/55/55d157aa8693090954fc9639bf27218240517c3bc7afa6e97412da6ebfd9/gym_notices-0.1.0-py3-none-any.whl.metadata
+
+  Downloading gym_notices-0.1.0-py3-none-any.whl.metadata (1.2 kB)
+
+Collecting notebook (from jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for notebook from https://files.pythonhosted.org/packages/59/c0/636a0f46f50277e10042f0e20a73c6e05123ffd0782ac256b5d1a5fa7739/notebook-7.7.0-py3-none-any.whl.metadata
+
+  Downloading notebook-7.7.0-py3-none-any.whl.metadata (8.2 kB)
+
+Collecting jupyter-console (from jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for jupyter-console from https://files.pythonhosted.org/packages/ca/77/71d78d58f15c22db16328a476426f7ac4a60d3a5a7ba3b9627ee2f7903d4/jupyter_console-6.6.3-py3-none-any.whl.metadata
+
+  Downloading jupyter_console-6.6.3-py3-none-any.whl.metadata (5.8 kB)
+
+Collecting ipykernel (from jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for ipykernel from https://files.pythonhosted.org/packages/a5/f8/8b5c10c7f36ab5a3b5c4703669e5b14e44e98782b58e535dd30670e8799a/ipykernel-7.4.0-py3-none-any.whl.metadata
+
+  Downloading ipykernel-7.4.0-py3-none-any.whl.metadata (3.4 kB)
+
+Collecting ipywidgets (from jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for ipywidgets from https://files.pythonhosted.org/packages/c3/55/298e9b3b864a198234997e87a1471c1b17d7f3546ace6d18fb5cf1ce24b2/ipywidgets-8.1.9-py3-none-any.whl.metadata
+
+  Downloading ipywidgets-8.1.9-py3-none-any.whl.metadata (2.4 kB)
+
+Collecting jupyterlab (from jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for jupyterlab from https://files.pythonhosted.org/packages/5a/6c/0d41e03cfe2040eacdab390a7218a4d4e010c942ca67189be93cdec8b6bf/jupyterlab-4.7.0-py3-none-any.whl.metadata
+
+  Downloading jupyterlab-4.7.0-py3-none-any.whl.metadata (14 kB)
+
+Collecting narwhals>=1.15 (from lightgbm->pyqlib==0.9.8)
+
+  Obtaining dependency information for narwhals>=1.15 from https://files.pythonhosted.org/packages/c5/2f/297c88698964b0d8453bd95848228729418334c2754fdeecb0f1de3a4e44/narwhals-2.31.0-py3-none-any.whl.metadata
+
+  Downloading narwhals-2.31.0-py3-none-any.whl.metadata (15 kB)
+
+Collecting colorama>=0.3.4 (from loguru->pyqlib==0.9.8)
+
+  Obtaining dependency information for colorama>=0.3.4 from https://files.pythonhosted.org/packages/d1/d6/3965ed04c63042e047cb6a3e6ed1a63a35087b6a609aa3a15ed8ac56c221/colorama-0.4.6-py2.py3-none-any.whl.metadata
+
+  Downloading colorama-0.4.6-py2.py3-none-any.whl.metadata (17 kB)
+
+Collecting win32-setctime>=1.0.0 (from loguru->pyqlib==0.9.8)
+
+  Obtaining dependency information for win32-setctime>=1.0.0 from https://files.pythonhosted.org/packages/bd/df/5593480bc1e932eeae28e4fa182ab68174edd0d77409ced3b6491d02d1d5/win32_setctime-1.2.1-py3-none-any.whl.metadata
+
+  Downloading win32_setctime-1.2.1-py3-none-any.whl.metadata (2.7 kB)
+
+Collecting beautifulsoup4 (from nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for beautifulsoup4 from https://files.pythonhosted.org/packages/88/c6/92fcd42f1ba33e1184263f25bfabf3d27c383410470f169e4b8163bf9c17/beautifulsoup4-4.15.0-py3-none-any.whl.metadata
+
+  Downloading beautifulsoup4-4.15.0-py3-none-any.whl.metadata (3.8 kB)
+
+Collecting defusedxml (from nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for defusedxml from https://files.pythonhosted.org/packages/07/6c/aa3f2f849e01cb6a001cd8554a88d4c77c5c1a31c95bdf1cf9301e6d9ef4/defusedxml-0.7.1-py2.py3-none-any.whl.metadata
+
+  Downloading defusedxml-0.7.1-py2.py3-none-any.whl.metadata (32 kB)
+
+Collecting jinja2>=3.0 (from nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for jinja2>=3.0 from https://files.pythonhosted.org/packages/62/a1/3d680cbfd5f4b8f15abc1d571870c5fc3e594bb582bc3b64ea099db13e56/jinja2-3.1.6-py3-none-any.whl.metadata
+
+  Downloading jinja2-3.1.6-py3-none-any.whl.metadata (2.9 kB)
+
+Collecting jupyter-core>=4.7 (from nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for jupyter-core>=4.7 from https://files.pythonhosted.org/packages/e7/e7/80988e32bf6f73919a113473a604f5a8f09094de312b9d52b79c2df7612b/jupyter_core-5.9.1-py3-none-any.whl.metadata
+
+  Downloading jupyter_core-5.9.1-py3-none-any.whl.metadata (1.5 kB)
+
+Collecting jupyterlab-pygments (from nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for jupyterlab-pygments from https://files.pythonhosted.org/packages/b1/dd/ead9d8ea85bf202d90cc513b533f9c363121c7792674f78e0d8a854b63b4/jupyterlab_pygments-0.3.0-py3-none-any.whl.metadata
+
+  Downloading jupyterlab_pygments-0.3.0-py3-none-any.whl.metadata (4.4 kB)
+
+Collecting markupsafe>=2.0 (from nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for markupsafe>=2.0 from https://files.pythonhosted.org/packages/3f/bf/62495e180b7000aaf30000fff849e933f74264638057176cf46852500adc/markupsafe-3.0.4-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading markupsafe-3.0.4-cp312-cp312-win_amd64.whl.metadata (2.8 kB)
+
+Collecting mistune<4,>=2.0.3 (from nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for mistune<4,>=2.0.3 from https://files.pythonhosted.org/packages/2c/f7/021d590d52c1ac28e3290311776854c6a1c927fa3fb4b25ce74caf937a3d/mistune-3.4.0-py3-none-any.whl.metadata
+
+  Downloading mistune-3.4.0-py3-none-any.whl.metadata (2.1 kB)
+
+Collecting nbclient>=0.5.0 (from nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for nbclient>=0.5.0 from https://files.pythonhosted.org/packages/36/c9/94d73e5a01c5b926c3fa2496e97d7a8dc28ed5a77c0b2ed712f1a62e6694/nbclient-0.11.0-py3-none-any.whl.metadata
+
+  Downloading nbclient-0.11.0-py3-none-any.whl.metadata (7.3 kB)
+
+Collecting nbformat>=5.7 (from nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for nbformat>=5.7 from https://files.pythonhosted.org/packages/1a/69/ee613f74085ca7103f79cd08d579c4f3177d1d26e5d3d9528d2d6536a707/nbformat-5.11.1-py3-none-any.whl.metadata
+
+  Downloading nbformat-5.11.1-py3-none-any.whl.metadata (3.7 kB)
+
+Collecting pandocfilters>=1.4.1 (from nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for pandocfilters>=1.4.1 from https://files.pythonhosted.org/packages/ef/af/4fbc8cab944db5d21b7e2a5b8e9211a03a79852b1157e2c102fcc61ac440/pandocfilters-1.5.1-py2.py3-none-any.whl.metadata
+
+  Downloading pandocfilters-1.5.1-py2.py3-none-any.whl.metadata (9.0 kB)
+
+Collecting pygments>=2.4.1 (from nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for pygments>=2.4.1 from https://files.pythonhosted.org/packages/1e/69/7571ad1e4f4bc84a53d917d18e4cf0b75c2c71b2ee5baeb44637a91c47f6/pygments-2.21.1-py3-none-any.whl.metadata
+
+  Downloading pygments-2.21.1-py3-none-any.whl.metadata (2.5 kB)
+
+Collecting traitlets>=5.1 (from nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for traitlets>=5.1 from https://files.pythonhosted.org/packages/ad/66/0d785f0bc5e4315a96c989bb476d0fc07ea4f85132550c7b156ca2035d52/traitlets-5.16.1-py3-none-any.whl.metadata
+
+  Downloading traitlets-5.16.1-py3-none-any.whl.metadata (10 kB)
+
+Collecting turbohtml>=1.16.1 (from nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for turbohtml>=1.16.1 from https://files.pythonhosted.org/packages/fc/7a/037985a751047117e2b43dcd0c782bc555f00a1824440970b86b7764c901/turbohtml-1.18.2-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading turbohtml-1.18.2-cp312-cp312-win_amd64.whl.metadata (9.7 kB)
+
+Collecting typing-inspection>=0.4.0 (from pydantic-settings->pyqlib==0.9.8)
+
+  Obtaining dependency information for typing-inspection>=0.4.0 from https://files.pythonhosted.org/packages/de/0c/ea2544850a7c135e15033a5c7a8e7211136184b7ae63e2239d557c2b3019/typing_inspection-0.4.5-py3-none-any.whl.metadata
+
+  Downloading typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)
+
+Collecting dnspython<3.0.0,>=2.7.0 (from pymongo->pyqlib==0.9.8)
+
+  Obtaining dependency information for dnspython<3.0.0,>=2.7.0 from https://files.pythonhosted.org/packages/1e/0c/5346358b3a20275d256978c35203ddc2c8617f78c1b23795b79ba22ced6d/dnspython-2.9.2-py3-none-any.whl.metadata
+
+  Downloading dnspython-2.9.2-py3-none-any.whl.metadata (5.8 kB)
+
+Requirement already satisfied: vcs-versioning<3,>=2.5.0.dev0 in c:\users\gebruiker\quantmetrics-suite-quantlib-001\quantlib\.venv\lib\site-packages (from setuptools-scm->pyqlib==0.9.8) (2.6.0)
+
+Requirement already satisfied: setuptools in c:\users\gebruiker\quantmetrics-suite-quantlib-001\quantlib\.venv\lib\site-packages (from setuptools-scm->pyqlib==0.9.8) (84.2.1)
+
+Collecting aiohappyeyeballs>=2.5.0 (from aiohttp<4->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for aiohappyeyeballs>=2.5.0 from https://files.pythonhosted.org/packages/71/43/1947f06babed6b3f1d7f38b0c767f52df66bfb2bc10b468c4a7de9eceff2/aiohappyeyeballs-2.7.1-py3-none-any.whl.metadata
+
+  Downloading aiohappyeyeballs-2.7.1-py3-none-any.whl.metadata (5.9 kB)
+
+Collecting aiosignal>=1.4.0 (from aiohttp<4->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for aiosignal>=1.4.0 from https://files.pythonhosted.org/packages/fb/76/641ae371508676492379f16e2fa48f4e2c11741bd63c48be4b12a6b09cba/aiosignal-1.4.0-py3-none-any.whl.metadata
+
+  Downloading aiosignal-1.4.0-py3-none-any.whl.metadata (3.7 kB)
+
+Collecting attrs>=17.3.0 (from aiohttp<4->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for attrs>=17.3.0 from https://files.pythonhosted.org/packages/64/b4/17d4b0b2a2dc85a6df63d1157e028ed19f90d4cd97c36717afef2bc2f395/attrs-26.1.0-py3-none-any.whl.metadata
+
+  Downloading attrs-26.1.0-py3-none-any.whl.metadata (8.8 kB)
+
+Collecting frozenlist>=1.1.1 (from aiohttp<4->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for frozenlist>=1.1.1 from https://files.pythonhosted.org/packages/b8/af/38e51a553dd66eb064cdf193841f16f077585d4d28394c2fa6235cb41765/frozenlist-1.8.0-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading frozenlist-1.8.0-cp312-cp312-win_amd64.whl.metadata (21 kB)
+
+Collecting multidict<8.0,>=4.5 (from aiohttp<4->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for multidict<8.0,>=4.5 from https://files.pythonhosted.org/packages/7a/9f/4df73f92cde041027e20c2639c89e4b49d83282ee11cc39b9c56362d2eb6/multidict-7.3.0-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading multidict-7.3.0-cp312-cp312-win_amd64.whl.metadata (6.3 kB)
+
+Collecting propcache>=0.2.0 (from aiohttp<4->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for propcache>=0.2.0 from https://files.pythonhosted.org/packages/58/7b/6e8ef26f6d510a7916064fec68d55fcbfbdf7eb01e377480d66a122152d8/propcache-0.5.4-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading propcache-0.5.4-cp312-cp312-win_amd64.whl.metadata (25 kB)
+
+Collecting yarl<2.0,>=1.25.1 (from aiohttp<4->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for yarl<2.0,>=1.25.1 from https://files.pythonhosted.org/packages/bb/cc/51a7b4abf4ac593b8e7eb3794b28e5a35ae26eed8bc04787628d215af82f/yarl-1.25.1-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading yarl-1.25.1-cp312-cp312-win_amd64.whl.metadata (115 kB)
+
+     --------------------------------------- 115.0/115.0 kB 7.0 MB/s eta 0:00:00
+
+
+
+Collecting Mako (from alembic!=1.10.0,<2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for Mako from https://files.pythonhosted.org/packages/6d/a0/053d6af3e8f871e0073b4a36732d9e65be77a72e5434c31b94f6af78a6bb/mako-1.4.3-py3-none-any.whl.metadata
+
+  Downloading mako-1.4.3-py3-none-any.whl.metadata (2.9 kB)
+
+Collecting cffi (from clarabel>=0.5.0->cvxpy->pyqlib==0.9.8)
+
+  Obtaining dependency information for cffi from https://files.pythonhosted.org/packages/d9/79/615cc094e2fb508cade7de88d3b4f6c4ec2bab695c97bce9153dc65aadf5/cffi-2.1.1-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading cffi-2.1.1-cp312-cp312-win_amd64.whl.metadata (2.6 kB)
+
+Collecting pywin32>=304 (from docker<8,>=4.0.0->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for pywin32>=304 from https://files.pythonhosted.org/packages/03/d9/77040d3b43df3f3be32ea289433d660d2727f5ba327bc73be835127d9d60/pywin32-312-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading pywin32-312-cp312-cp312-win_amd64.whl.metadata (11 kB)
+
+Collecting urllib3>=1.26.0 (from docker<8,>=4.0.0->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for urllib3>=1.26.0 from https://files.pythonhosted.org/packages/2a/6c/4df62db7d535c9b55abf7dfc92f86f15234eb82f7f45ce9ffc2be9f70743/urllib3-2.8.1-py3-none-any.whl.metadata
+
+  Downloading urllib3-2.8.1-py3-none-any.whl.metadata (6.9 kB)
+
+Collecting blinker>=1.9.0 (from Flask<4->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for blinker>=1.9.0 from https://files.pythonhosted.org/packages/10/cb/f2ad4230dc2eb1a74edf38f1a38b9b52277f75bef262d8908e60d957e13c/blinker-1.9.0-py3-none-any.whl.metadata
+
+  Downloading blinker-1.9.0-py3-none-any.whl.metadata (1.6 kB)
+
+Collecting itsdangerous>=2.2.0 (from Flask<4->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for itsdangerous>=2.2.0 from https://files.pythonhosted.org/packages/04/96/92447566d16df59b2a776c0fb82dbc4d9e07cd95062562af01e408583fc4/itsdangerous-2.2.0-py3-none-any.whl.metadata
+
+  Downloading itsdangerous-2.2.0-py3-none-any.whl.metadata (1.9 kB)
+
+Collecting werkzeug>=3.1.0 (from Flask<4->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for werkzeug>=3.1.0 from https://files.pythonhosted.org/packages/a1/38/df03f564f43cec2684823f3cccae1a652ee7face1cbaa76fb223096e64d7/werkzeug-3.1.9-py3-none-any.whl.metadata
+
+  Downloading werkzeug-3.1.9-py3-none-any.whl.metadata (4.1 kB)
+
+Collecting graphql-core<3.3,>=3.1 (from graphene<4->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for graphql-core<3.3,>=3.1 from https://files.pythonhosted.org/packages/5d/b8/c45a999940326178a32cc3ba7c88f7c661d0cff9399e78cb3898f9e96387/graphql_core-3.2.14-py3-none-any.whl.metadata
+
+  Downloading graphql_core-3.2.14-py3-none-any.whl.metadata (11 kB)
+
+Collecting graphql-relay<3.3,>=3.1 (from graphene<4->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for graphql-relay<3.3,>=3.1 from https://files.pythonhosted.org/packages/74/16/a4cf06adbc711bd364a73ce043b0b08d8fa5aae3df11b6ee4248bcdad2e0/graphql_relay-3.2.0-py3-none-any.whl.metadata
+
+  Downloading graphql_relay-3.2.0-py3-none-any.whl.metadata (12 kB)
+
+Collecting python-dateutil>=2.7 (from matplotlib->pyqlib==0.9.8)
+
+  Obtaining dependency information for python-dateutil>=2.7 from https://files.pythonhosted.org/packages/ec/57/56b9bcc3c9c6a792fcbaf139543cee77261f3651ca9da0c93f5c1221264b/python_dateutil-2.9.0.post0-py2.py3-none-any.whl.metadata
+
+  Downloading python_dateutil-2.9.0.post0-py2.py3-none-any.whl.metadata (8.4 kB)
+
+Collecting platformdirs>=2.5 (from jupyter-core>=4.7->nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for platformdirs>=2.5 from https://files.pythonhosted.org/packages/f3/6a/0fa5bfa0587d7d9285b6d07bfbd1b27bd73cfd934119bd58998e77550c4d/platformdirs-4.16.0-py3-none-any.whl.metadata
+
+  Downloading platformdirs-4.16.0-py3-none-any.whl.metadata (5.7 kB)
+
+Collecting jupyter-client>=7.0.0 (from nbclient>=0.5.0->nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for jupyter-client>=7.0.0 from https://files.pythonhosted.org/packages/0f/88/7c548de1f6c2ade7c931a3282da73f9274fa6a1531091be682f89c85efb9/jupyter_client-8.10.0-py3-none-any.whl.metadata
+
+  Downloading jupyter_client-8.10.0-py3-none-any.whl.metadata (8.5 kB)
+
+Collecting fastjsonschema>=2.15 (from nbformat>=5.7->nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for fastjsonschema>=2.15 from https://files.pythonhosted.org/packages/d7/0d/6caab33488dc9d26440c24221fa610c7c8b83c30715ab45d31f0e004308e/fastjsonschema-2.22.3-py3-none-any.whl.metadata
+
+  Downloading fastjsonschema-2.22.3-py3-none-any.whl.metadata (2.1 kB)
+
+Collecting jsonschema>=2.6 (from nbformat>=5.7->nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for jsonschema>=2.6 from https://files.pythonhosted.org/packages/69/90/f63fb5873511e014207a475e2bb4e8b2e570d655b00ac19a9a0ca0a385ee/jsonschema-4.26.0-py3-none-any.whl.metadata
+
+  Downloading jsonschema-4.26.0-py3-none-any.whl.metadata (7.6 kB)
+
+Collecting annotated-types>=0.6.0 (from pydantic<3,>=2.0.0->mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for annotated-types>=0.6.0 from https://files.pythonhosted.org/packages/99/91/8acff4f5e50511b911bbccb72b8628a49c68ce14148cd9f6431094859a90/annotated_types-0.8.0-py3-none-any.whl.metadata
+
+  Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+
+Collecting pydantic-core==2.50.5 (from pydantic<3,>=2.0.0->mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for pydantic-core==2.50.5 from https://files.pythonhosted.org/packages/65/9d/666343e8bf3c1540f82e3a7bd1d3a844746e6827889c9b0a68561795e933/pydantic_core-2.50.5-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading pydantic_core-2.50.5-cp312-cp312-win_amd64.whl.metadata (6.7 kB)
+
+Collecting six>=1.5 (from python-dateutil>=2.7->matplotlib->pyqlib==0.9.8)
+
+  Obtaining dependency information for six>=1.5 from https://files.pythonhosted.org/packages/b7/ce/149a00dd41f10bc29e5921b496af8b574d8413afcd5e30dfa0ed46c2cc5e/six-1.17.0-py2.py3-none-any.whl.metadata
+
+  Downloading six-1.17.0-py2.py3-none-any.whl.metadata (1.7 kB)
+
+Collecting threadpoolctl>=3.5.0 (from scikit-learn<2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for threadpoolctl>=3.5.0 from https://files.pythonhosted.org/packages/54/1b/831f2de4840a25db1dd7b1afea433ccafe6bb10aca07e13264f2079462d0/threadpoolctl-3.8.0-py3-none-any.whl.metadata
+
+  Downloading threadpoolctl-3.8.0-py3-none-any.whl.metadata (29 kB)
+
+Collecting prettytable>=3.9 (from skops<1->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for prettytable>=3.9 from https://files.pythonhosted.org/packages/b8/d0/2d400c99b00d83b6aa7a1e595f1ad48fc62e888d5848e9ecbc70622cf067/prettytable-3.19.0-py3-none-any.whl.metadata
+
+  Downloading prettytable-3.19.0-py3-none-any.whl.metadata (37 kB)
+
+Collecting soupsieve>=1.6.1 (from beautifulsoup4->nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for soupsieve>=1.6.1 from https://files.pythonhosted.org/packages/68/61/738a07f9d9db838bb0b81d3c99f3e0c812cbff141863174fcd6d5dea5517/soupsieve-4.1.6-py3-none-any.whl.metadata
+
+  Downloading soupsieve-4.1.6-py3-none-any.whl.metadata (4.4 kB)
+
+Collecting comm>=0.1.1 (from ipykernel->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for comm>=0.1.1 from https://files.pythonhosted.org/packages/60/97/891a0971e1e4a8c5d2b20bbe0e524dc04548d2307fee33cdeba148fd4fc7/comm-0.2.3-py3-none-any.whl.metadata
+
+  Downloading comm-0.2.3-py3-none-any.whl.metadata (3.7 kB)
+
+Collecting debugpy>=1.6.5 (from ipykernel->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for debugpy>=1.6.5 from https://files.pythonhosted.org/packages/24/9f/d2e2ed0802d54445e4e25735496de10637dcdad4607b3e2a4cfa390492b4/debugpy-1.8.23-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading debugpy-1.8.23-cp312-cp312-win_amd64.whl.metadata (1.4 kB)
+
+Collecting ipython>=7.23.1 (from ipykernel->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for ipython>=7.23.1 from https://files.pythonhosted.org/packages/06/1f/e56e6060d8607af0ef806d026914dd8e9ba77c8abd633eef94ce6d9eb529/ipython-9.19.1-py3-none-any.whl.metadata
+
+  Downloading ipython-9.19.1-py3-none-any.whl.metadata (4.6 kB)
+
+Collecting matplotlib-inline>=0.1 (from ipykernel->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for matplotlib-inline>=0.1 from https://files.pythonhosted.org/packages/41/09/5b161152e2d90f7b87f781c2e1267494aef9c32498df793f73ad0a0a494a/matplotlib_inline-0.2.2-py3-none-any.whl.metadata
+
+  Downloading matplotlib_inline-0.2.2-py3-none-any.whl.metadata (2.4 kB)
+
+Collecting nest-asyncio2>=1.7.0 (from ipykernel->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for nest-asyncio2>=1.7.0 from https://files.pythonhosted.org/packages/09/ed/559d2915dce85794bc0c36064043da170da50cd98746dcbddd85d5932017/nest_asyncio2-1.7.4-py3-none-any.whl.metadata
+
+  Downloading nest_asyncio2-1.7.4-py3-none-any.whl.metadata (7.0 kB)
+
+Collecting pyzmq>=25 (from ipykernel->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for pyzmq>=25 from https://files.pythonhosted.org/packages/fa/6d/23a02024011a494fb52bcfb179f10a3b230cff7b6fe0d5b8a3c775ce3b82/pyzmq-27.3.0-cp312-abi3-win_amd64.whl.metadata
+
+  Downloading pyzmq-27.3.0-cp312-abi3-win_amd64.whl.metadata (3.8 kB)
+
+Collecting tornado>=6.5.7 (from ipykernel->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for tornado>=6.5.7 from https://files.pythonhosted.org/packages/f7/36/b803e8e9a05eeea529d3f9928c304dce55e11d5cd09f35ee9cea66c15717/tornado-6.6.2-cp311-abi3-win_amd64.whl.metadata
+
+  Downloading tornado-6.6.2-cp311-abi3-win_amd64.whl.metadata (2.7 kB)
+
+Collecting widgetsnbextension~=4.0.16 (from ipywidgets->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for widgetsnbextension~=4.0.16 from https://files.pythonhosted.org/packages/34/95/40e17e20046b7bc820d29d09ae84ec157ec8dd6e6f6cd722626292c31b2e/widgetsnbextension-4.0.16-py3-none-any.whl.metadata
+
+  Downloading widgetsnbextension-4.0.16-py3-none-any.whl.metadata (1.6 kB)
+
+Collecting jupyterlab_widgets~=3.0.17 (from ipywidgets->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for jupyterlab_widgets~=3.0.17 from https://files.pythonhosted.org/packages/33/ef/6d27fc118f58cb24886da413545a7efb0853d405fddbfd8b2d9ac09fbed4/jupyterlab_widgets-3.0.17-py3-none-any.whl.metadata
+
+  Downloading jupyterlab_widgets-3.0.17-py3-none-any.whl.metadata (20 kB)
+
+Collecting prompt-toolkit>=3.0.30 (from jupyter-console->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for prompt-toolkit>=3.0.30 from https://files.pythonhosted.org/packages/54/6f/84908cad2d6aa5144abcf7b42709fe4fdb459bc640ec7ac5786e7693dabc/prompt_toolkit-3.0.53-py3-none-any.whl.metadata
+
+  Downloading prompt_toolkit-3.0.53-py3-none-any.whl.metadata (6.4 kB)
+
+Collecting async-lru>=2.0.0 (from jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for async-lru>=2.0.0 from https://files.pythonhosted.org/packages/75/13/077186b4ffdd4a2ef414a25b1e1a6cfd1a6ca850b419eb0ea3baae943ecf/async_lru-2.5.0-py3-none-any.whl.metadata
+
+  Downloading async_lru-2.5.0-py3-none-any.whl.metadata (10 kB)
+
+Collecting httpx2<3,>=2 (from jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for httpx2<3,>=2 from https://files.pythonhosted.org/packages/89/cf/47238c5b6763fb4467dd13e2b5a2c17b95bf96838280421a8f9818655c9b/httpx2-2.18.2-py3-none-any.whl.metadata
+
+  Downloading httpx2-2.18.2-py3-none-any.whl.metadata (11 kB)
+
+Collecting jupyter-builder>=1.4.0 (from jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for jupyter-builder>=1.4.0 from https://files.pythonhosted.org/packages/09/6b/387457a46899524d2fb8ed7f03972b2037b37c34746dc84e7a58d78e539d/jupyter_builder-1.4.0-py3-none-any.whl.metadata
+
+  Downloading jupyter_builder-1.4.0-py3-none-any.whl.metadata (9.0 kB)
+
+Collecting jupyter-lsp>=2.0.0 (from jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for jupyter-lsp>=2.0.0 from https://files.pythonhosted.org/packages/23/e8/9d61dcbd1dce8ef418f06befd4ac084b4720429c26b0b1222bc218685eff/jupyter_lsp-2.3.1-py3-none-any.whl.metadata
+
+  Downloading jupyter_lsp-2.3.1-py3-none-any.whl.metadata (1.8 kB)
+
+Collecting jupyter-server<3,>=2.19.0 (from jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for jupyter-server<3,>=2.19.0 from https://files.pythonhosted.org/packages/22/b7/cd30a75e0f97cb4a330183a6718d4c38e62c9e7d9ae9374f910f10016354/jupyter_server-2.21.3-py3-none-any.whl.metadata
+
+  Downloading jupyter_server-2.21.3-py3-none-any.whl.metadata (8.6 kB)
+
+Collecting jupyterlab-server<3,>=2.29.0 (from jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for jupyterlab-server<3,>=2.29.0 from https://files.pythonhosted.org/packages/c9/bd/56c061ae28d90a062c6155a9a4932a2ecb6afb075674507344f2d1921be2/jupyterlab_server-2.29.0-py3-none-any.whl.metadata
+
+  Downloading jupyterlab_server-2.29.0-py3-none-any.whl.metadata (5.8 kB)
+
+Collecting notebook-shim>=0.2 (from jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for notebook-shim>=0.2 from https://files.pythonhosted.org/packages/f9/33/bd5b9137445ea4b680023eb0469b2bb969d61303dedb2aac6560ff3d14a1/notebook_shim-0.2.4-py3-none-any.whl.metadata
+
+  Downloading notebook_shim-0.2.4-py3-none-any.whl.metadata (4.0 kB)
+
+Collecting pycparser (from cffi->clarabel>=0.5.0->cvxpy->pyqlib==0.9.8)
+
+  Obtaining dependency information for pycparser from https://files.pythonhosted.org/packages/b6/ae/315bbeee126a769cbde43cf4908acb4b40408d8bf8bbf334dd7368d8dadf/pycparser-3.12-py3-none-any.whl.metadata
+
+  Downloading pycparser-3.12-py3-none-any.whl.metadata (9.7 kB)
+
+Collecting certifi>=2026.10.19 (from databricks-sdk<1,>=0.20.0->mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for certifi>=2026.10.19 from https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl.metadata
+
+  Downloading certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
+
+Collecting google-auth~=2.0 (from databricks-sdk<1,>=0.20.0->mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for google-auth~=2.0 from https://files.pythonhosted.org/packages/7a/f0/f735cbd6be62225e1ad0672eb96840dee2513dbe3ade2b69d69050abf0de/google_auth-2.63.7-py3-none-any.whl.metadata
+
+  Downloading google_auth-2.63.7-py3-none-any.whl.metadata (6.3 kB)
+
+INFO: pip is looking at multiple versions of fastapi to determine which version is compatible with other requirements. This could take a while.
+
+Collecting fastapi<1 (from mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for fastapi<1 from https://files.pythonhosted.org/packages/39/36/29dcafbb49f78f9aa9b421c2f3594de4490cff8e69edeb464cdf4ce4b2ae/fastapi-0.168.4-py3-none-any.whl.metadata
+
+  Downloading fastapi-0.168.4-py3-none-any.whl.metadata (27 kB)
+
+  Obtaining dependency information for fastapi<1 from https://files.pythonhosted.org/packages/5e/96/f77bb3a0a3fdaa6877bbe4cebf2b9792e495a267c3ded1483fe73f296b58/fastapi-0.168.3-py3-none-any.whl.metadata
+
+  Downloading fastapi-0.168.3-py3-none-any.whl.metadata (27 kB)
+
+  Obtaining dependency information for fastapi<1 from https://files.pythonhosted.org/packages/18/89/6da327aa107367459385a5ff0fdb75ae62401fef0b636de650ff35d22214/fastapi-0.168.2-py3-none-any.whl.metadata
+
+  Downloading fastapi-0.168.2-py3-none-any.whl.metadata (27 kB)
+
+  Obtaining dependency information for fastapi<1 from https://files.pythonhosted.org/packages/f9/3a/6a75da06cb28e7e59588d6b856e5456b08a7cebf0e6009a7283b52e8e04d/fastapi-0.168.1-py3-none-any.whl.metadata
+
+  Downloading fastapi-0.168.1-py3-none-any.whl.metadata (27 kB)
+
+  Obtaining dependency information for fastapi<1 from https://files.pythonhosted.org/packages/cb/0a/9fed16b3e438813648fab616ec85298f2b2293c6dc2fd489a3d31c7186b4/fastapi-0.168.0-py3-none-any.whl.metadata
+
+  Downloading fastapi-0.168.0-py3-none-any.whl.metadata (27 kB)
+
+  Obtaining dependency information for fastapi<1 from https://files.pythonhosted.org/packages/fb/fa/540a57fbe350fd72845ba9a037643ae7d99152a8dbf62d31904a5b802d7e/fastapi-0.167.0-py3-none-any.whl.metadata
+
+  Downloading fastapi-0.167.0-py3-none-any.whl.metadata (27 kB)
+
+  Obtaining dependency information for fastapi<1 from https://files.pythonhosted.org/packages/df/48/610571d52434f658a11439e19273e8231c3de266533137153d998c017670/fastapi-0.166.0-py3-none-any.whl.metadata
+
+  Downloading fastapi-0.166.0-py3-none-any.whl.metadata (27 kB)
+
+INFO: pip is still looking at multiple versions of fastapi to determine which version is compatible with other requirements. This could take a while.
+
+  Obtaining dependency information for fastapi<1 from https://files.pythonhosted.org/packages/47/8b/384714796410f3b953ecd5487ba70d0df8ee5dd9021dd9165e598f962e16/fastapi-0.165.2-py3-none-any.whl.metadata
+
+  Downloading fastapi-0.165.2-py3-none-any.whl.metadata (27 kB)
+
+  Obtaining dependency information for fastapi<1 from https://files.pythonhosted.org/packages/5f/f7/7b5ee0a6b83e48196f2b7c7f407c917dbaa5996f37e91aa29e4c0f258fe7/fastapi-0.165.1-py3-none-any.whl.metadata
+
+  Downloading fastapi-0.165.1-py3-none-any.whl.metadata (27 kB)
+
+  Obtaining dependency information for fastapi<1 from https://files.pythonhosted.org/packages/c4/c1/3b74c030262a1b38b1fee180f80b4007bbc11c9ac12028cb18c7bcecaec9/fastapi-0.165.0-py3-none-any.whl.metadata
+
+  Downloading fastapi-0.165.0-py3-none-any.whl.metadata (27 kB)
+
+  Obtaining dependency information for fastapi<1 from https://files.pythonhosted.org/packages/b5/56/d1ddbd742cd6c5d309651d3906ef7c246f170b73246db9b63d8a2fd5b3b3/fastapi-0.164.0-py3-none-any.whl.metadata
+
+  Downloading fastapi-0.164.0-py3-none-any.whl.metadata (27 kB)
+
+  Obtaining dependency information for fastapi<1 from https://files.pythonhosted.org/packages/58/ef/bf79bc47e914dfabc56657bb6a2d33340b1faa5a514b0b92e842aa088d1e/fastapi-0.163.2-py3-none-any.whl.metadata
+
+  Downloading fastapi-0.163.2-py3-none-any.whl.metadata (27 kB)
+
+Collecting anyio>=4.1.0 (from fastapi<1->mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for anyio>=4.1.0 from https://files.pythonhosted.org/packages/a9/16/7757fb84c819accc7d7e9af5291b261e4abb8627ee040f99e7d35ef2457a/anyio-4.16.0-py3-none-any.whl.metadata
+
+  Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+
+Collecting annotated-doc>=0.0.2 (from fastapi<1->mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for annotated-doc>=0.0.2 from https://files.pythonhosted.org/packages/5e/b1/9530d6bee606979d54501adcc767d958a38929827f11a524b0d93429d2ad/annotated_doc-0.0.7-py3-none-any.whl.metadata
+
+  Downloading annotated_doc-0.0.7-py3-none-any.whl.metadata (6.4 kB)
+
+Collecting gitdb<5,>=4.0.1 (from gitpython<4,>=3.1.9->mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for gitdb<5,>=4.0.1 from https://files.pythonhosted.org/packages/a0/61/5c78b91c3143ed5c14207f463aecfc8f9dbb5092fb2869baf37c273b2705/gitdb-4.0.12-py3-none-any.whl.metadata
+
+  Downloading gitdb-4.0.12-py3-none-any.whl.metadata (1.2 kB)
+
+Collecting httpcore2==2.18.2 (from httpx2<3,>=2->jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for httpcore2==2.18.2 from https://files.pythonhosted.org/packages/83/18/be7c49a7aa79290e42d8458b6d011d6f10f08f5d2f610fe9a35ed973cf60/httpcore2-2.18.2-py3-none-any.whl.metadata
+
+  Downloading httpcore2-2.18.2-py3-none-any.whl.metadata (31 kB)
+
+Collecting idna>=3.18 (from httpx2<3,>=2->jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for idna>=3.18 from https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl.metadata
+
+  Downloading idna-3.22-py3-none-any.whl.metadata (7.2 kB)
+
+Collecting truststore>=0.10 (from httpx2<3,>=2->jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for truststore>=0.10 from https://files.pythonhosted.org/packages/51/e9/3a7820be2bb0fe53b6bc9c3be26d3d1158004e4c3ab953aa6840b955b1e9/truststore-0.10.5-py3-none-any.whl.metadata
+
+  Downloading truststore-0.10.5-py3-none-any.whl.metadata (4.5 kB)
+
+Collecting h11>=0.16 (from httpcore2==2.18.2->httpx2<3,>=2->jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for h11>=0.16 from https://files.pythonhosted.org/packages/04/4b/29cac41a4d98d144bf5f6d33995617b185d14b22401f75ca86f384e87ff1/h11-0.16.0-py3-none-any.whl.metadata
+
+  Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+
+Collecting zipp>=3.20 (from importlib_metadata!=4.7.0,<10,>=3.7.0->mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for zipp>=3.20 from https://files.pythonhosted.org/packages/b8/44/7bd2007260da11cccca29ba2d4c345f1287aa663db38ee7cefeabf6386a5/zipp-4.1.2-py3-none-any.whl.metadata
+
+  Downloading zipp-4.1.2-py3-none-any.whl.metadata (3.6 kB)
+
+Collecting ipython-pygments-lexers>=1.0.0 (from ipython>=7.23.1->ipykernel->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for ipython-pygments-lexers>=1.0.0 from https://files.pythonhosted.org/packages/af/01/dcd28874ec2754588980cba7d957322b08e1ce916373353fa9a41433a979/ipython_pygments_lexers-1.2.0-py3-none-any.whl.metadata
+
+  Downloading ipython_pygments_lexers-1.2.0-py3-none-any.whl.metadata (1.5 kB)
+
+Collecting jedi>=0.18.2 (from ipython>=7.23.1->ipykernel->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for jedi>=0.18.2 from https://files.pythonhosted.org/packages/23/e3/9128c281649c71379718df4f3bf56ab9963a328a51ced875182047fb3e92/jedi-0.20.2-py2.py3-none-any.whl.metadata
+
+  Downloading jedi-0.20.2-py2.py3-none-any.whl.metadata (24 kB)
+
+Collecting psutil>=7 (from ipython>=7.23.1->ipykernel->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for psutil>=7 from https://files.pythonhosted.org/packages/b4/90/e2159492b5426be0c1fef7acba807a03511f97c5f86b3caeda6ad92351a7/psutil-7.2.2-cp37-abi3-win_amd64.whl.metadata
+
+  Downloading psutil-7.2.2-cp37-abi3-win_amd64.whl.metadata (22 kB)
+
+Collecting stack_data>=0.6.0 (from ipython>=7.23.1->ipykernel->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for stack_data>=0.6.0 from https://files.pythonhosted.org/packages/f1/7b/ce1eafaf1a76852e2ec9b22edecf1daa58175c090266e9f6c64afcd81d91/stack_data-0.6.3-py3-none-any.whl.metadata
+
+  Downloading stack_data-0.6.3-py3-none-any.whl.metadata (18 kB)
+
+Collecting jsonschema-specifications>=2023.03.6 (from jsonschema>=2.6->nbformat>=5.7->nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for jsonschema-specifications>=2023.03.6 from https://files.pythonhosted.org/packages/41/45/1a4ed80516f02155c51f51e8cedb3c1902296743db0bbc66608a0db2814f/jsonschema_specifications-2025.9.1-py3-none-any.whl.metadata
+
+  Downloading jsonschema_specifications-2025.9.1-py3-none-any.whl.metadata (2.9 kB)
+
+Collecting referencing>=0.28.4 (from jsonschema>=2.6->nbformat>=5.7->nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for referencing>=0.28.4 from https://files.pythonhosted.org/packages/2c/58/ca301544e1fa93ed4f80d724bf5b194f6e4b945841c5bfd555878eea9fcb/referencing-0.37.0-py3-none-any.whl.metadata
+
+  Downloading referencing-0.37.0-py3-none-any.whl.metadata (2.8 kB)
+
+Collecting rpds-py>=0.25.0 (from jsonschema>=2.6->nbformat>=5.7->nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for rpds-py>=0.25.0 from https://files.pythonhosted.org/packages/26/84/5b8fe859d80ee7c3c6ff076edb0da6e44d2b2faa2b0607cfcdd8f5fa262a/rpds_py-2026.12.2-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading rpds_py-2026.12.2-cp312-cp312-win_amd64.whl.metadata (4.2 kB)
+
+Collecting argon2-cffi>=21.1 (from jupyter-server<3,>=2.19.0->jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for argon2-cffi>=21.1 from https://files.pythonhosted.org/packages/4f/d3/a8b22fa575b297cd6e3e3b0155c7e25db170edf1c74783d6a31a2490b8d9/argon2_cffi-25.1.0-py3-none-any.whl.metadata
+
+  Downloading argon2_cffi-25.1.0-py3-none-any.whl.metadata (4.1 kB)
+
+Collecting jupyter-events>=0.11.0 (from jupyter-server<3,>=2.19.0->jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for jupyter-events>=0.11.0 from https://files.pythonhosted.org/packages/eb/6c/6fcde0c8f616ed360ffd3587f7db9e225a7e62b583a04494d2f069cf64ea/jupyter_events-0.12.1-py3-none-any.whl.metadata
+
+  Downloading jupyter_events-0.12.1-py3-none-any.whl.metadata (5.8 kB)
+
+Collecting jupyter-server-terminals>=0.4.4 (from jupyter-server<3,>=2.19.0->jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for jupyter-server-terminals>=0.4.4 from https://files.pythonhosted.org/packages/d1/2d/6674563f71c6320841fc300911a55143925112a72a883e2ca71fba4c618d/jupyter_server_terminals-0.5.4-py3-none-any.whl.metadata
+
+  Downloading jupyter_server_terminals-0.5.4-py3-none-any.whl.metadata (5.9 kB)
+
+Collecting prometheus-client>=0.9 (from jupyter-server<3,>=2.19.0->jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for prometheus-client>=0.9 from https://files.pythonhosted.org/packages/05/34/796475cef46aab6d8090366a4a1518d3c4c4c468eeb1623c080198499603/prometheus_client-0.27.0-py3-none-any.whl.metadata
+
+  Downloading prometheus_client-0.27.0-py3-none-any.whl.metadata (2.0 kB)
+
+Collecting pywinpty!=3.0.4,>=2.0.1 (from jupyter-server<3,>=2.19.0->jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for pywinpty!=3.0.4,>=2.0.1 from https://files.pythonhosted.org/packages/ce/dd/e5ee2cc1295fc76ad8cd26ae4ec001358edbc9d4c4e7a465c136133d38cf/pywinpty-3.1.2-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading pywinpty-3.1.2-cp312-cp312-win_amd64.whl.metadata (5.9 kB)
+
+Collecting send2trash>=1.8.2 (from jupyter-server<3,>=2.19.0->jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for send2trash>=1.8.2 from https://files.pythonhosted.org/packages/b2/de/7a9e77bd4c5f6eb11d90eb75807c1e1f0ea54997b05ae86d6fc5fa080c04/send2trash-2.2.0-py3-none-any.whl.metadata
+
+  Downloading send2trash-2.2.0-py3-none-any.whl.metadata (4.1 kB)
+
+Collecting terminado>=0.8.3 (from jupyter-server<3,>=2.19.0->jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for terminado>=0.8.3 from https://files.pythonhosted.org/packages/5a/4f/feeca4e73d7b4493f8ba7dad936d0a7f66b6c818320aaa4b4bd66b2b5748/terminado-0.19.0-py3-none-any.whl.metadata
+
+  Downloading terminado-0.19.0-py3-none-any.whl.metadata (6.4 kB)
+
+Collecting websocket-client>=1.7 (from jupyter-server<3,>=2.19.0->jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for websocket-client>=1.7 from https://files.pythonhosted.org/packages/d5/d2/cc4dc1271e464942db7ee278baae2daa99ee77cb2af744025c04da585a3e/websocket_client-1.9.2-py3-none-any.whl.metadata
+
+  Downloading websocket_client-1.9.2-py3-none-any.whl.metadata (8.3 kB)
+
+Collecting babel>=2.10 (from jupyterlab-server<3,>=2.29.0->jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for babel>=2.10 from https://files.pythonhosted.org/packages/71/3b/ddf4b07be846bfa361683729b5948c9c61a87fbdf09e69540d8e586bb7c5/babel-2.19.0-py3-none-any.whl.metadata
+
+  Downloading babel-2.19.0-py3-none-any.whl.metadata (2.6 kB)
+
+Collecting json5>=0.9.0 (from jupyterlab-server<3,>=2.29.0->jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for json5>=0.9.0 from https://files.pythonhosted.org/packages/ae/39/e689b616c4279a821d5842a8a85c1874540f8d58e35028df93f2182120c2/json5-0.17.3-py3-none-any.whl.metadata
+
+  Downloading json5-0.17.3-py3-none-any.whl.metadata (27 kB)
+
+Collecting opentelemetry-semantic-conventions==0.67b2 (from opentelemetry-sdk<3,>=1.9.0->mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for opentelemetry-semantic-conventions==0.67b2 from https://files.pythonhosted.org/packages/2b/49/509e73f2c0836283e7b10257b5d1bc700e932b0ed6cf260db4586509bc1d/opentelemetry_semantic_conventions-0.67b2-py3-none-any.whl.metadata
+
+  Downloading opentelemetry_semantic_conventions-0.67b2-py3-none-any.whl.metadata (2.5 kB)
+
+Collecting wcwidth>=0.3.5 (from prettytable>=3.9->skops<1->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for wcwidth>=0.3.5 from https://files.pythonhosted.org/packages/79/81/c60d05fc0430850c8d0c775aca04aec293c021ab072f7261337a64eeff8b/wcwidth-0.9.6-cp310-abi3-win_amd64.whl.metadata
+
+  Downloading wcwidth-0.9.6-cp310-abi3-win_amd64.whl.metadata (26 kB)
+
+Collecting charset_normalizer<4,>=2 (from requests<3,>=2.17.3->mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for charset_normalizer<4,>=2 from https://files.pythonhosted.org/packages/82/78/7913aa5816c1606298274f47caf208efdd4245a0da1e309a13e518cc007b/charset_normalizer-3.5.3-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading charset_normalizer-3.5.3-cp312-cp312-win_amd64.whl.metadata (44 kB)
+
+     ---------------------------------------- 44.2/44.2 kB 2.1 MB/s eta 0:00:00
+
+
+
+Collecting argon2-cffi-bindings (from argon2-cffi>=21.1->jupyter-server<3,>=2.19.0->jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for argon2-cffi-bindings from https://files.pythonhosted.org/packages/d8/20/9c2ba6433cb58297b1bc8b14bfb5a703c8dccdee16c99c76ddfb66082aa4/argon2_cffi_bindings-26.2.0-cp310-abi3-win_amd64.whl.metadata
+
+  Downloading argon2_cffi_bindings-26.2.0-cp310-abi3-win_amd64.whl.metadata (7.6 kB)
+
+Collecting smmap<6,>=3.0.1 (from gitdb<5,>=4.0.1->gitpython<4,>=3.1.9->mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for smmap<6,>=3.0.1 from https://files.pythonhosted.org/packages/c1/d4/59e74daffcb57a07668852eeeb6035af9f32cbfd7a1d2511f17d2fe6a738/smmap-5.0.3-py3-none-any.whl.metadata
+
+  Downloading smmap-5.0.3-py3-none-any.whl.metadata (4.6 kB)
+
+Collecting pyasn1-modules>=0.2.1 (from google-auth~=2.0->databricks-sdk<1,>=0.20.0->mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for pyasn1-modules>=0.2.1 from https://files.pythonhosted.org/packages/47/8d/d529b5d697919ba8c11ad626e835d4039be708a35b0d22de83a269a6682c/pyasn1_modules-0.4.2-py3-none-any.whl.metadata
+
+  Downloading pyasn1_modules-0.4.2-py3-none-any.whl.metadata (3.5 kB)
+
+Collecting parso<0.9.0,>=0.8.7 (from jedi>=0.18.2->ipython>=7.23.1->ipykernel->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for parso<0.9.0,>=0.8.7 from https://files.pythonhosted.org/packages/3f/fc/0a927d03596f10033d4c46170e06428475e2c805dcd374c1ddb605c561cf/parso-0.8.8-py2.py3-none-any.whl.metadata
+
+  Downloading parso-0.8.8-py2.py3-none-any.whl.metadata (8.4 kB)
+
+Collecting python-json-logger>=2.0.4 (from jupyter-events>=0.11.0->jupyter-server<3,>=2.19.0->jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for python-json-logger>=2.0.4 from https://files.pythonhosted.org/packages/dc/55/6467fde553886cb293e41538f3a8b4e4fd4688c6df242cf982162d8367fb/python_json_logger-4.2.0-py3-none-any.whl.metadata
+
+  Downloading python_json_logger-4.2.0-py3-none-any.whl.metadata (2.9 kB)
+
+Collecting rfc3339-validator (from jupyter-events>=0.11.0->jupyter-server<3,>=2.19.0->jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for rfc3339-validator from https://files.pythonhosted.org/packages/7b/44/4e421b96b67b2daff264473f7465db72fbdf36a07e05494f50300cc7b0c6/rfc3339_validator-0.1.4-py2.py3-none-any.whl.metadata
+
+  Downloading rfc3339_validator-0.1.4-py2.py3-none-any.whl.metadata (1.5 kB)
+
+Collecting rfc3986-validator>=0.1.1 (from jupyter-events>=0.11.0->jupyter-server<3,>=2.19.0->jupyterlab->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for rfc3986-validator>=0.1.1 from https://files.pythonhosted.org/packages/9e/51/17023c0f8f1869d8806b979a2bffa3f861f26a3f1a66b094288323fba52f/rfc3986_validator-0.1.1-py2.py3-none-any.whl.metadata
+
+  Downloading rfc3986_validator-0.1.1-py2.py3-none-any.whl.metadata (1.7 kB)
+
+Collecting executing>=1.2.0 (from stack_data>=0.6.0->ipython>=7.23.1->ipykernel->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for executing>=1.2.0 from https://files.pythonhosted.org/packages/4d/dd/8bc67e7d5ffc1d88aa5af511189dfb76dc4e1e5b808fab186146ef2663e5/executing-2.3.0-py3-none-any.whl.metadata
+
+  Downloading executing-2.3.0-py3-none-any.whl.metadata (9.1 kB)
+
+Collecting asttokens>=2.1.0 (from stack_data>=0.6.0->ipython>=7.23.1->ipykernel->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for asttokens>=2.1.0 from https://files.pythonhosted.org/packages/d4/2b/04b8a15f3a1c77bc79ddf5c73875327f34b4fa75982df2b76e45e402d364/asttokens-3.0.2-py3-none-any.whl.metadata
+
+  Downloading asttokens-3.0.2-py3-none-any.whl.metadata (5.7 kB)
+
+Collecting pure-eval (from stack_data>=0.6.0->ipython>=7.23.1->ipykernel->jupyter->pyqlib==0.9.8)
+
+  Obtaining dependency information for pure-eval from https://files.pythonhosted.org/packages/6d/18/83376915176eb058cb86470eb7396388a13350b09a8f233a79303bbcbc5b/pure_eval-0.2.4-py3-none-any.whl.metadata
+
+  Downloading pure_eval-0.2.4-py3-none-any.whl.metadata (6.4 kB)
+
+Collecting fqdn (from jsonschema>=2.6->nbformat>=5.7->nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for fqdn from https://files.pythonhosted.org/packages/15/d5/a8f9149b97cced9e1f4bff92ff0b6206120e2c853ae774d7020d6ecd8fa8/fqdn-1.6.0-py3-none-any.whl.metadata
+
+  Downloading fqdn-1.6.0-py3-none-any.whl.metadata (9.4 kB)
+
+Collecting isoduration (from jsonschema>=2.6->nbformat>=5.7->nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for isoduration from https://files.pythonhosted.org/packages/7b/55/e5326141505c5d5e34c5e0935d2908a74e4561eca44108fbfb9c13d2911a/isoduration-20.11.0-py3-none-any.whl.metadata
+
+  Downloading isoduration-20.11.0-py3-none-any.whl.metadata (5.7 kB)
+
+Collecting jsonpointer>1.13 (from jsonschema>=2.6->nbformat>=5.7->nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for jsonpointer>1.13 from https://files.pythonhosted.org/packages/da/ff/e7a00ac6c2b2d9dbbe6726e3fa8ceedb3c06a6a02eb2861f920bf6258651/jsonpointer-3.13-py3-none-any.whl.metadata
+
+  Downloading jsonpointer-3.13-py3-none-any.whl.metadata (2.7 kB)
+
+Collecting rfc3987-syntax>=1.1.0 (from jsonschema>=2.6->nbformat>=5.7->nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for rfc3987-syntax>=1.1.0 from https://files.pythonhosted.org/packages/7e/71/44ce230e1b7fadd372515a97e32a83011f906ddded8d03e3c6aafbdedbb7/rfc3987_syntax-1.1.0-py3-none-any.whl.metadata
+
+  Downloading rfc3987_syntax-1.1.0-py3-none-any.whl.metadata (7.7 kB)
+
+Collecting uri-template (from jsonschema>=2.6->nbformat>=5.7->nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for uri-template from https://files.pythonhosted.org/packages/e7/00/3fca040d7cf8a32776d3d81a00c8ee7457e00f80c649f1e4a863c8321ae9/uri_template-1.3.0-py3-none-any.whl.metadata
+
+  Downloading uri_template-1.3.0-py3-none-any.whl.metadata (8.8 kB)
+
+Collecting webcolors>=24.6.0 (from jsonschema>=2.6->nbformat>=5.7->nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for webcolors>=24.6.0 from https://files.pythonhosted.org/packages/c7/d9/b46dcbf5e267c194ed17e37cca85a67ff6cdaf5e885a403293376e8d4ab8/webcolors-26.12.0-py3-none-any.whl.metadata
+
+  Downloading webcolors-26.12.0-py3-none-any.whl.metadata (2.2 kB)
+
+Collecting pyasn1<0.7.0,>=0.6.1 (from pyasn1-modules>=0.2.1->google-auth~=2.0->databricks-sdk<1,>=0.20.0->mlflow-skinny==3.12.2->mlflow<3.13->pyqlib==0.9.8)
+
+  Obtaining dependency information for pyasn1<0.7.0,>=0.6.1 from https://files.pythonhosted.org/packages/19/1f/3eefd5c84c35cae44549ce1c7f7e58f7945b34f5a6bce07a135438522073/pyasn1-0.6.5-py3-none-any.whl.metadata
+
+  Downloading pyasn1-0.6.5-py3-none-any.whl.metadata (8.4 kB)
+
+Collecting lark>=1.2.2 (from rfc3987-syntax>=1.1.0->jsonschema>=2.6->nbformat>=5.7->nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for lark>=1.2.2 from https://files.pythonhosted.org/packages/82/3d/14ce75ef66813643812f3093ab17e46d3a206942ce7376d31ec2d36229e7/lark-1.3.1-py3-none-any.whl.metadata
+
+  Downloading lark-1.3.1-py3-none-any.whl.metadata (1.8 kB)
+
+Collecting arrow>=0.15.0 (from isoduration->jsonschema>=2.6->nbformat>=5.7->nbconvert->pyqlib==0.9.8)
+
+  Obtaining dependency information for arrow>=0.15.0 from https://files.pythonhosted.org/packages/ed/c9/d7977eaacb9df673210491da99e6a247e93df98c715fc43fd136ce1d3d33/arrow-1.4.0-py3-none-any.whl.metadata
+
+  Downloading arrow-1.4.0-py3-none-any.whl.metadata (7.7 kB)
+
+Downloading filelock-3.29.7-py3-none-any.whl (46 kB)
+
+   ---------------------------------------- 46.0/46.0 kB 1.2 MB/s eta 0:00:00
+
+
+
+Downloading mlflow-3.12.2-py3-none-any.whl (10.6 MB)
+
+   ---------------------------------------- 10.6/10.6 MB 21.1 MB/s eta 0:00:00
+
+
+
+Downloading mlflow_skinny-3.12.2-py3-none-any.whl (3.3 MB)
+
+   ---------------------------------------- 3.3/3.3 MB 20.9 MB/s eta 0:00:00
+
+
+
+Downloading mlflow_tracing-3.12.2-py3-none-any.whl (1.6 MB)
+
+   ---------------------------------------- 1.6/1.6 MB 20.7 MB/s eta 0:00:00
+
+
+
+Downloading matplotlib-3.11.2-cp312-cp312-win_amd64.whl (9.3 MB)
+
+   ---------------------------------------- 9.3/9.3 MB 23.9 MB/s eta 0:00:00
+
+
+
+Downloading pandas-2.3.3-cp312-cp312-win_amd64.whl (11.0 MB)
+
+   ---------------------------------------- 11.0/11.0 MB 21.1 MB/s eta 0:00:00
+
+
+
+Downloading pyarrow-23.0.1-cp312-cp312-win_amd64.whl (27.6 MB)
+
+   ---------------------------------------- 27.6/27.6 MB 14.9 MB/s eta 0:00:00
+
+
+
+Downloading pyyaml-6.0.5-cp312-cp312-win_amd64.whl (154 kB)
+
+   ---------------------------------------- 155.0/155.0 kB 1.6 MB/s eta 0:00:00
+
+
+
+Downloading ruamel_yaml-0.19.1-py3-none-any.whl (118 kB)
+
+   ---------------------------------------- 118.1/118.1 kB 3.5 MB/s eta 0:00:00
+
+
+
+Downloading cvxpy-1.10.0-cp312-cp312-win_amd64.whl (1.7 MB)
+
+   ---------------------------------------- 1.7/1.7 MB 36.1 MB/s eta 0:00:00
+
+
+
+Downloading dill-0.4.1-py3-none-any.whl (120 kB)
+
+   ---------------------------------------- 120.0/120.0 kB 2.4 MB/s eta 0:00:00
+
+
+
+Downloading fire-0.7.1-py3-none-any.whl (115 kB)
+
+   ---------------------------------------- 115.9/115.9 kB 2.2 MB/s eta 0:00:00
+
+
+
+Downloading joblib-1.6.0-py3-none-any.whl (306 kB)
+
+   ---------------------------------------- 306.1/306.1 kB 9.5 MB/s eta 0:00:00
+
+
+
+Downloading jupyter-1.1.1-py2.py3-none-any.whl (2.7 kB)
+
+Downloading lightgbm-4.7.0-py3-none-win_amd64.whl (1.4 MB)
+
+   ---------------------------------------- 1.4/1.4 MB 21.8 MB/s eta 0:00:00
+
+
+
+Downloading loguru-0.8.0-py3-none-any.whl (69 kB)
+
+   ---------------------------------------- 69.4/69.4 kB 1.9 MB/s eta 0:00:00
+
+
+
+Downloading nbconvert-7.18.0-py3-none-any.whl (266 kB)
+
+   ---------------------------------------- 266.4/266.4 kB 17.1 MB/s eta 0:00:00
+
+
+
+Downloading pydantic_settings-2.16.4-py3-none-any.whl (85 kB)
+
+   ---------------------------------------- 85.1/85.1 kB 1.6 MB/s eta 0:00:00
+
+
+
+Downloading pymongo-4.20.3-cp312-cp312-win_amd64.whl (826 kB)
+
+   ---------------------------------------- 826.6/826.6 kB 26.3 MB/s eta 0:00:00
+
+
+
+Downloading python_redis_lock-4.0.1-py3-none-any.whl (12 kB)
+
+Downloading redis-8.2.1-py3-none-any.whl (752 kB)
+
+   ---------------------------------------- 752.1/752.1 kB 12.0 MB/s eta 0:00:00
+
+
+
+Downloading tqdm-4.70.2-py3-none-any.whl (80 kB)
+
+   ---------------------------------------- 80.3/80.3 kB 2.3 MB/s eta 0:00:00
+
+
+
+Downloading aiohttp-3.14.5-cp312-cp312-win_amd64.whl (506 kB)
+
+   ---------------------------------------- 506.1/506.1 kB 5.3 MB/s eta 0:00:00
+
+
+
+Downloading alembic-1.20.1-py3-none-any.whl (270 kB)
+
+   ---------------------------------------- 270.4/270.4 kB 8.1 MB/s eta 0:00:00
+
+
+
+Downloading clarabel-0.11.1-cp39-abi3-win_amd64.whl (887 kB)
+
+   ---------------------------------------- 887.3/887.3 kB 18.7 MB/s eta 0:00:00
+
+
+
+Downloading cloudpickle-3.1.3-py3-none-any.whl (22 kB)
+
+Using cached colorama-0.4.6-py2.py3-none-any.whl (25 kB)
+
+Downloading contourpy-1.4.0-cp312-cp312-win_amd64.whl (234 kB)
+
+   ---------------------------------------- 234.1/234.1 kB 4.9 MB/s eta 0:00:00
+
+
+
+Downloading cryptography-46.0.7-cp311-abi3-win_amd64.whl (3.5 MB)
+
+   ---------------------------------------- 3.5/3.5 MB 15.9 MB/s eta 0:00:00
+
+
+
+Using cached cycler-0.12.1-py3-none-any.whl (8.3 kB)
+
+Downloading dnspython-2.9.2-py3-none-any.whl (360 kB)
+
+   ---------------------------------------- 360.5/360.5 kB 5.6 MB/s eta 0:00:00
+
+
+
+Downloading docker-7.2.0-py3-none-any.whl (148 kB)
+
+   ---------------------------------------- 148.8/148.8 kB 4.5 MB/s eta 0:00:00
+
+
+
+Downloading flask-3.1.3-py3-none-any.whl (103 kB)
+
+   ---------------------------------------- 103.4/103.4 kB 2.0 MB/s eta 0:00:00
+
+
+
+Downloading flask_cors-6.0.5-py3-none-any.whl (16 kB)
+
+Downloading fonttools-4.69.1-cp312-cp312-win_amd64.whl (3.0 MB)
+
+   ---------------------------------------- 3.0/3.0 MB 21.0 MB/s eta 0:00:00
+
+
+
+Downloading graphene-3.4.3-py2.py3-none-any.whl (114 kB)
+
+   ---------------------------------------- 114.9/114.9 kB 3.4 MB/s eta 0:00:00
+
+
+
+Downloading gym_notices-0.1.0-py3-none-any.whl (3.3 kB)
+
+Downloading highspy-1.16.1-cp312-cp312-win_amd64.whl (3.2 MB)
+
+   ---------------------------------------- 3.2/3.2 MB 22.8 MB/s eta 0:00:00
+
+
+
+Downloading huey-2.6.0-py3-none-any.whl (76 kB)
+
+   ---------------------------------------- 77.0/77.0 kB 2.2 MB/s eta 0:00:00
+
+
+
+Using cached jinja2-3.1.6-py3-none-any.whl (134 kB)
+
+Downloading jupyter_core-5.9.1-py3-none-any.whl (29 kB)
+
+Downloading kiwisolver-1.5.1-cp312-cp312-win_amd64.whl (70 kB)
+
+   ---------------------------------------- 70.7/70.7 kB 2.0 MB/s eta 0:00:00
+
+
+
+Downloading markupsafe-3.0.4-cp312-cp312-win_amd64.whl (14 kB)
+
+Downloading mistune-3.4.0-py3-none-any.whl (70 kB)
+
+   ---------------------------------------- 70.4/70.4 kB 1.3 MB/s eta 0:00:00
+
+
+
+Downloading narwhals-2.31.0-py3-none-any.whl (510 kB)
+
+   ---------------------------------------- 510.6/510.6 kB 16.1 MB/s eta 0:00:00
+
+
+
+Downloading nbclient-0.11.0-py3-none-any.whl (25 kB)
+
+Downloading nbformat-5.11.1-py3-none-any.whl (79 kB)
+
+   ---------------------------------------- 79.8/79.8 kB 4.6 MB/s eta 0:00:00
+
+
+
+Downloading osqp-1.1.3-cp312-cp312-win_amd64.whl (316 kB)
+
+   ---------------------------------------- 316.7/316.7 kB 6.5 MB/s eta 0:00:00
+
+
+
+Downloading pandocfilters-1.5.1-py2.py3-none-any.whl (8.7 kB)
+
+Downloading pillow-13.0.0-cp312-cp312-win_amd64.whl (7.3 MB)
+
+   ---------------------------------------- 7.3/7.3 MB 23.3 MB/s eta 0:00:00
+
+
+
+Downloading pydantic-2.14.4-py3-none-any.whl (494 kB)
+
+   ---------------------------------------- 494.9/494.9 kB 15.6 MB/s eta 0:00:00
+
+
+
+Downloading pydantic_core-2.50.5-cp312-cp312-win_amd64.whl (2.3 MB)
+
+   ---------------------------------------- 2.3/2.3 MB 29.0 MB/s eta 0:00:00
+
+
+
+Downloading pygments-2.21.1-py3-none-any.whl (1.3 MB)
+
+   ---------------------------------------- 1.3/1.3 MB 19.8 MB/s eta 0:00:00
+
+
+
+Downloading pyparsing-3.3.4-py3-none-any.whl (124 kB)
+
+   ---------------------------------------- 124.8/124.8 kB ? eta 0:00:00
+
+
+
+Using cached python_dateutil-2.9.0.post0-py2.py3-none-any.whl (229 kB)
+
+Downloading python_dotenv-1.2.5-py3-none-any.whl (25 kB)
+
+Downloading pytz-2026.6-py2.py3-none-any.whl (506 kB)
+
+   ---------------------------------------- 506.3/506.3 kB 16.0 MB/s eta 0:00:00
+
+
+
+Downloading qdldl-0.1.9.post1-cp312-cp312-win_amd64.whl (104 kB)
+
+   ---------------------------------------- 104.5/104.5 kB 5.9 MB/s eta 0:00:00
+
+
+
+Downloading scikit_learn-1.10.0-cp312-cp312-win_amd64.whl (8.6 MB)
+
+   ---------------------------------------- 8.6/8.6 MB 25.0 MB/s eta 0:00:00
+
+
+
+Downloading scipy-1.18.1-cp312-cp312-win_amd64.whl (36.7 MB)
+
+   ---------------------------------------- 36.7/36.7 MB 8.3 MB/s eta 0:00:00
+
+
+
+Downloading scs-3.4.0-cp312-cp312-win_amd64.whl (12.9 MB)
+
+   ---------------------------------------- 12.9/12.9 MB 18.7 MB/s eta 0:00:00
+
+
+
+Downloading skops-0.16.0-py3-none-any.whl (148 kB)
+
+   ---------------------------------------- 148.7/148.7 kB 2.9 MB/s eta 0:00:00
+
+
+
+Downloading sparsediffpy-0.10.0-cp312-cp312-win_amd64.whl (658 kB)
+
+   ---------------------------------------- 658.9/658.9 kB 20.9 MB/s eta 0:00:00
+
+
+
+Downloading sqlalchemy-2.1.10-cp312-cp312-win_amd64.whl (2.5 MB)
+
+   ---------------------------------------- 2.5/2.5 MB 39.4 MB/s eta 0:00:00
+
+
+
+Downloading traitlets-5.16.1-py3-none-any.whl (86 kB)
+
+   ---------------------------------------- 86.2/86.2 kB 2.5 MB/s eta 0:00:00
+
+
+
+Downloading turbohtml-1.18.2-cp312-cp312-win_amd64.whl (2.1 MB)
+
+   ---------------------------------------- 2.1/2.1 MB 44.7 MB/s eta 0:00:00
+
+
+
+Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+
+   ---------------------------------------- 45.6/45.6 kB 2.2 MB/s eta 0:00:00
+
+
+
+Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+
+Downloading tzdata-2026.6-py2.py3-none-any.whl (348 kB)
+
+   ---------------------------------------- 348.2/348.2 kB 21.1 MB/s eta 0:00:00
+
+
+
+Downloading waitress-3.0.2-py3-none-any.whl (56 kB)
+
+   ---------------------------------------- 56.2/56.2 kB 978.6 kB/s eta 0:00:00
+
+
+
+Downloading win32_setctime-1.2.1-py3-none-any.whl (4.2 kB)
+
+Downloading beautifulsoup4-4.15.0-py3-none-any.whl (109 kB)
+
+   ---------------------------------------- 109.9/109.9 kB 2.1 MB/s eta 0:00:00
+
+
+
+Downloading defusedxml-0.7.1-py2.py3-none-any.whl (25 kB)
+
+Downloading ipykernel-7.4.0-py3-none-any.whl (123 kB)
+
+   ---------------------------------------- 123.2/123.2 kB 3.6 MB/s eta 0:00:00
+
+
+
+Downloading ipywidgets-8.1.9-py3-none-any.whl (140 kB)
+
+   ---------------------------------------- 140.1/140.1 kB 8.1 MB/s eta 0:00:00
+
+
+
+Downloading jupyter_console-6.6.3-py3-none-any.whl (24 kB)
+
+Downloading jupyterlab-4.7.0-py3-none-any.whl (17.3 MB)
+
+   ---------------------------------------- 17.3/17.3 MB 19.8 MB/s eta 0:00:00
+
+
+
+Downloading jupyterlab_pygments-0.3.0-py3-none-any.whl (15 kB)
+
+Downloading notebook-7.7.0-py3-none-any.whl (5.7 MB)
+
+   ---------------------------------------- 5.7/5.7 MB 18.2 MB/s eta 0:00:00
+
+
+
+Downloading termcolor-3.4.0-py3-none-any.whl (11 kB)
+
+Downloading aiohappyeyeballs-2.7.1-py3-none-any.whl (15 kB)
+
+Downloading aiosignal-1.4.0-py3-none-any.whl (7.5 kB)
+
+Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+
+Downloading async_lru-2.5.0-py3-none-any.whl (10 kB)
+
+Using cached attrs-26.1.0-py3-none-any.whl (67 kB)
+
+Using cached blinker-1.9.0-py3-none-any.whl (8.5 kB)
+
+Downloading cachetools-7.3.6-py3-none-any.whl (20 kB)
+
+Downloading cffi-2.1.1-cp312-cp312-win_amd64.whl (185 kB)
+
+   ---------------------------------------- 185.9/185.9 kB 11.7 MB/s eta 0:00:00
+
+
+
+Downloading click-8.5.1-py3-none-any.whl (126 kB)
+
+   ---------------------------------------- 126.2/126.2 kB 7.7 MB/s eta 0:00:00
+
+
+
+Downloading comm-0.2.3-py3-none-any.whl (7.3 kB)
+
+Downloading databricks_sdk-0.180.0-py3-none-any.whl (1.4 MB)
+
+   ---------------------------------------- 1.4/1.4 MB 22.3 MB/s eta 0:00:00
+
+
+
+Downloading debugpy-1.8.23-cp312-cp312-win_amd64.whl (3.4 MB)
+
+   ---------------------------------------- 3.4/3.4 MB 19.6 MB/s eta 0:00:00
+
+
+
+Downloading fastapi-0.163.2-py3-none-any.whl (154 kB)
+
+   ---------------------------------------- 154.7/154.7 kB 9.0 MB/s eta 0:00:00
+
+
+
+Downloading fastjsonschema-2.22.3-py3-none-any.whl (28 kB)
+
+Downloading frozenlist-1.8.0-cp312-cp312-win_amd64.whl (44 kB)
+
+   ---------------------------------------- 44.6/44.6 kB 2.3 MB/s eta 0:00:00
+
+
+
+Downloading gitpython-3.2.1-py3-none-any.whl (231 kB)
+
+   ---------------------------------------- 231.5/231.5 kB 4.7 MB/s eta 0:00:00
+
+
+
+Downloading graphql_core-3.2.14-py3-none-any.whl (279 kB)
+
+   ---------------------------------------- 279.9/279.9 kB 8.4 MB/s eta 0:00:00
+
+
+
+Downloading graphql_relay-3.2.0-py3-none-any.whl (16 kB)
+
+Downloading httpx2-2.18.2-py3-none-any.whl (100 kB)
+
+   ---------------------------------------- 100.3/100.3 kB 2.9 MB/s eta 0:00:00
+
+
+
+Downloading httpcore2-2.18.2-py3-none-any.whl (87 kB)
+
+   ---------------------------------------- 87.4/87.4 kB 2.5 MB/s eta 0:00:00
+
+
+
+Downloading importlib_metadata-9.1.0-py3-none-any.whl (28 kB)
+
+Downloading ipython-9.19.1-py3-none-any.whl (649 kB)
+
+   ---------------------------------------- 649.9/649.9 kB 10.2 MB/s eta 0:00:00
+
+
+
+Using cached itsdangerous-2.2.0-py3-none-any.whl (16 kB)
+
+Downloading jsonschema-4.26.0-py3-none-any.whl (90 kB)
+
+   ---------------------------------------- 90.6/90.6 kB 5.0 MB/s eta 0:00:00
+
+
+
+Downloading jupyter_builder-1.4.0-py3-none-any.whl (955 kB)
+
+   ---------------------------------------- 955.7/955.7 kB 7.6 MB/s eta 0:00:00
+
+
+
+Downloading jupyter_client-8.10.0-py3-none-any.whl (110 kB)
+
+   ---------------------------------------- 110.2/110.2 kB 6.2 MB/s eta 0:00:00
+
+
+
+Downloading jupyter_lsp-2.3.1-py3-none-any.whl (77 kB)
+
+   ---------------------------------------- 77.5/77.5 kB ? eta 0:00:00
+
+
+
+Downloading jupyter_server-2.21.3-py3-none-any.whl (395 kB)
+
+   ---------------------------------------- 395.7/395.7 kB 12.4 MB/s eta 0:00:00
+
+
+
+Downloading jupyterlab_server-2.29.0-py3-none-any.whl (60 kB)
+
+   ---------------------------------------- 60.2/60.2 kB 1.6 MB/s eta 0:00:00
+
+
+
+Downloading jupyterlab_widgets-3.0.17-py3-none-any.whl (217 kB)
+
+   ---------------------------------------- 217.3/217.3 kB 3.3 MB/s eta 0:00:00
+
+
+
+Downloading matplotlib_inline-0.2.2-py3-none-any.whl (9.5 kB)
+
+Downloading multidict-7.3.0-cp312-cp312-win_amd64.whl (98 kB)
+
+   ---------------------------------------- 98.5/98.5 kB 2.8 MB/s eta 0:00:00
+
+
+
+Downloading nest_asyncio2-1.7.4-py3-none-any.whl (8.5 kB)
+
+Downloading notebook_shim-0.2.4-py3-none-any.whl (13 kB)
+
+Downloading opentelemetry_api-1.46.2-py3-none-any.whl (66 kB)
+
+   ---------------------------------------- 66.1/66.1 kB 3.5 MB/s eta 0:00:00
+
+
+
+Downloading opentelemetry_proto-1.46.2-py3-none-any.whl (72 kB)
+
+   ---------------------------------------- 72.5/72.5 kB 1.3 MB/s eta 0:00:00
+
+
+
+Downloading opentelemetry_sdk-1.46.2-py3-none-any.whl (143 kB)
+
+   ---------------------------------------- 143.5/143.5 kB 4.3 MB/s eta 0:00:00
+
+
+
+Downloading opentelemetry_semantic_conventions-0.67b2-py3-none-any.whl (223 kB)
+
+   ---------------------------------------- 223.1/223.1 kB 14.2 MB/s eta 0:00:00
+
+
+
+Downloading platformdirs-4.16.0-py3-none-any.whl (95 kB)
+
+   ---------------------------------------- 95.7/95.7 kB 2.7 MB/s eta 0:00:00
+
+
+
+Downloading prettytable-3.19.0-py3-none-any.whl (37 kB)
+
+Downloading prompt_toolkit-3.0.53-py3-none-any.whl (392 kB)
+
+   ---------------------------------------- 392.3/392.3 kB 12.3 MB/s eta 0:00:00
+
+
+
+Downloading propcache-0.5.4-cp312-cp312-win_amd64.whl (46 kB)
+
+   ---------------------------------------- 46.2/46.2 kB 781.5 kB/s eta 0:00:00
+
+
+
+Downloading protobuf-7.37.1-cp310-abi3-win_amd64.whl (473 kB)
+
+   ---------------------------------------- 473.7/473.7 kB 15.0 MB/s eta 0:00:00
+
+
+
+Downloading pywin32-312-cp312-cp312-win_amd64.whl (6.9 MB)
+
+   ---------------------------------------- 6.9/6.9 MB 20.1 MB/s eta 0:00:00
+
+
+
+Downloading pyzmq-27.3.0-cp312-abi3-win_amd64.whl (642 kB)
+
+   ---------------------------------------- 642.4/642.4 kB 5.8 MB/s eta 0:00:00
+
+
+
+Downloading requests-2.34.2-py3-none-any.whl (73 kB)
+
+   ---------------------------------------- 73.1/73.1 kB 2.0 MB/s eta 0:00:00
+
+
+
+Using cached six-1.17.0-py2.py3-none-any.whl (11 kB)
+
+Downloading soupsieve-4.1.6-py3-none-any.whl (66 kB)
+
+   ---------------------------------------- 66.0/66.0 kB 1.8 MB/s eta 0:00:00
+
+
+
+Downloading sqlparse-0.6.1-py3-none-any.whl (51 kB)
+
+   ---------------------------------------- 51.2/51.2 kB 871.5 kB/s eta 0:00:00
+
+
+
+Downloading starlette-0.52.1-py3-none-any.whl (74 kB)
+
+   ---------------------------------------- 74.3/74.3 kB 2.1 MB/s eta 0:00:00
+
+
+
+Downloading threadpoolctl-3.8.0-py3-none-any.whl (32 kB)
+
+Downloading tornado-6.6.2-cp311-abi3-win_amd64.whl (543 kB)
+
+   ---------------------------------------- 543.9/543.9 kB 17.2 MB/s eta 0:00:00
+
+
+
+Downloading urllib3-2.8.1-py3-none-any.whl (137 kB)
+
+   ---------------------------------------- 137.4/137.4 kB 4.0 MB/s eta 0:00:00
+
+
+
+Downloading uvicorn-0.58.0-py3-none-any.whl (89 kB)
+
+   ---------------------------------------- 89.6/89.6 kB 2.6 MB/s eta 0:00:00
+
+
+
+Downloading werkzeug-3.1.9-py3-none-any.whl (228 kB)
+
+   ---------------------------------------- 228.7/228.7 kB 4.7 MB/s eta 0:00:00
+
+
+
+Downloading widgetsnbextension-4.0.16-py3-none-any.whl (2.2 MB)
+
+   ---------------------------------------- 2.2/2.2 MB 28.4 MB/s eta 0:00:00
+
+
+
+Downloading yarl-1.25.1-cp312-cp312-win_amd64.whl (102 kB)
+
+   ---------------------------------------- 102.6/102.6 kB 3.0 MB/s eta 0:00:00
+
+
+
+Downloading mako-1.4.3-py3-none-any.whl (80 kB)
+
+   ---------------------------------------- 80.2/80.2 kB 1.5 MB/s eta 0:00:00
+
+
+
+Downloading annotated_doc-0.0.7-py3-none-any.whl (5.3 kB)
+
+Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+
+   ---------------------------------------- 134.5/134.5 kB 7.8 MB/s eta 0:00:00
+
+
+
+Downloading argon2_cffi-25.1.0-py3-none-any.whl (14 kB)
+
+Downloading babel-2.19.0-py3-none-any.whl (11.0 MB)
+
+   ---------------------------------------- 11.0/11.0 MB 21.1 MB/s eta 0:00:00
+
+
+
+Downloading certifi-2026.11.20-py3-none-any.whl (127 kB)
+
+   ---------------------------------------- 127.9/127.9 kB 3.8 MB/s eta 0:00:00
+
+
+
+Downloading charset_normalizer-3.5.3-cp312-cp312-win_amd64.whl (214 kB)
+
+   ---------------------------------------- 214.5/214.5 kB 4.4 MB/s eta 0:00:00
+
+
+
+Downloading gitdb-4.0.12-py3-none-any.whl (62 kB)
+
+   ---------------------------------------- 62.8/62.8 kB 1.7 MB/s eta 0:00:00
+
+
+
+Downloading google_auth-2.63.7-py3-none-any.whl (283 kB)
+
+   ---------------------------------------- 283.4/283.4 kB 8.5 MB/s eta 0:00:00
+
+
+
+Using cached h11-0.16.0-py3-none-any.whl (37 kB)
+
+Downloading idna-3.22-py3-none-any.whl (70 kB)
+
+   ---------------------------------------- 70.7/70.7 kB 959.2 kB/s eta 0:00:00
+
+
+
+Downloading ipython_pygments_lexers-1.2.0-py3-none-any.whl (8.7 kB)
+
+Downloading jedi-0.20.2-py2.py3-none-any.whl (4.9 MB)
+
+   ---------------------------------------- 4.9/4.9 MB 19.5 MB/s eta 0:00:00
+
+
+
+Downloading json5-0.17.3-py3-none-any.whl (34 kB)
+
+Downloading jsonschema_specifications-2025.9.1-py3-none-any.whl (18 kB)
+
+Downloading jupyter_events-0.12.1-py3-none-any.whl (19 kB)
+
+Downloading jupyter_server_terminals-0.5.4-py3-none-any.whl (13 kB)
+
+Downloading prometheus_client-0.27.0-py3-none-any.whl (68 kB)
+
+   ---------------------------------------- 68.5/68.5 kB 1.9 MB/s eta 0:00:00
+
+
+
+Downloading psutil-7.2.2-cp37-abi3-win_amd64.whl (137 kB)
+
+   ---------------------------------------- 137.7/137.7 kB 2.0 MB/s eta 0:00:00
+
+
+
+Downloading pywinpty-3.1.2-cp312-cp312-win_amd64.whl (2.1 MB)
+
+   ---------------------------------------- 2.1/2.1 MB 19.1 MB/s eta 0:00:00
+
+
+
+Downloading referencing-0.37.0-py3-none-any.whl (26 kB)
+
+Downloading rpds_py-2026.12.2-cp312-cp312-win_amd64.whl (232 kB)
+
+   ---------------------------------------- 232.9/232.9 kB 14.8 MB/s eta 0:00:00
+
+
+
+Downloading send2trash-2.2.0-py3-none-any.whl (17 kB)
+
+Downloading stack_data-0.6.3-py3-none-any.whl (24 kB)
+
+Downloading terminado-0.19.0-py3-none-any.whl (21 kB)
+
+Downloading truststore-0.10.5-py3-none-any.whl (19 kB)
+
+Downloading wcwidth-0.9.6-cp310-abi3-win_amd64.whl (620 kB)
+
+   ---------------------------------------- 620.5/620.5 kB 13.0 MB/s eta 0:00:00
+
+
+
+Downloading websocket_client-1.9.2-py3-none-any.whl (95 kB)
+
+   ---------------------------------------- 95.8/95.8 kB 5.3 MB/s eta 0:00:00
+
+
+
+Downloading zipp-4.1.2-py3-none-any.whl (10 kB)
+
+Downloading pycparser-3.12-py3-none-any.whl (62 kB)
+
+   ---------------------------------------- 62.6/62.6 kB 3.3 MB/s eta 0:00:00
+
+
+
+Downloading asttokens-3.0.2-py3-none-any.whl (28 kB)
+
+Downloading executing-2.3.0-py3-none-any.whl (29 kB)
+
+Downloading parso-0.8.8-py2.py3-none-any.whl (107 kB)
+
+   ---------------------------------------- 107.2/107.2 kB 6.1 MB/s eta 0:00:00
+
+
+
+Using cached pyasn1_modules-0.4.2-py3-none-any.whl (181 kB)
+
+Downloading python_json_logger-4.2.0-py3-none-any.whl (14 kB)
+
+Downloading rfc3986_validator-0.1.1-py2.py3-none-any.whl (4.2 kB)
+
+Downloading smmap-5.0.3-py3-none-any.whl (24 kB)
+
+Downloading argon2_cffi_bindings-26.2.0-cp310-abi3-win_amd64.whl (25 kB)
+
+Downloading pure_eval-0.2.4-py3-none-any.whl (11 kB)
+
+Downloading rfc3339_validator-0.1.4-py2.py3-none-any.whl (3.5 kB)
+
+Downloading jsonpointer-3.13-py3-none-any.whl (10 kB)
+
+Downloading pyasn1-0.6.5-py3-none-any.whl (84 kB)
+
+   ---------------------------------------- 84.8/84.8 kB 2.4 MB/s eta 0:00:00
+
+
+
+Downloading rfc3987_syntax-1.1.0-py3-none-any.whl (8.0 kB)
+
+Downloading webcolors-26.12.0-py3-none-any.whl (16 kB)
+
+Downloading fqdn-1.6.0-py3-none-any.whl (12 kB)
+
+Downloading isoduration-20.11.0-py3-none-any.whl (11 kB)
+
+Downloading uri_template-1.3.0-py3-none-any.whl (11 kB)
+
+Downloading arrow-1.4.0-py3-none-any.whl (68 kB)
+
+   ---------------------------------------- 68.8/68.8 kB 1.8 MB/s eta 0:00:00
+
+
+
+Downloading lark-1.3.1-py3-none-any.whl (113 kB)
+
+   ---------------------------------------- 113.2/113.2 kB 2.2 MB/s eta 0:00:00
+
+
+
+Building wheels for collected packages: pyqlib, gym
+
+  Building editable for pyqlib (pyproject.toml): started
+
+  Building editable for pyqlib (pyproject.toml): finished with status 'error'
+
+python.exe :   error: subprocess-exited-with-error
+
+At C:\Users\Gebruiker\AppData\Local\Temp\ps-script-9047b5e9-9ae5-48e8-b8b0-7f16707fdb6b.ps1:673 char:1
+
++ & $py -m pip install -e .\quantlib\qlib *>> $log
+
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+    + CategoryInfo          : NotSpecified: (  error: subprocess-exited-with-error:String) [], RemoteException
+
+    + FullyQualifiedErrorId : NativeCommandError
+
+ 
+
+  
+
+   Building editable for pyqlib (pyproject.toml) did not run successfully.
+
+  % exit code: 1
+
+  p%%> [74 lines of output]
+
+      C:\Users\Gebruiker\AppData\Local\Temp\pip-build-env-sfrzronm\overlay\Lib\site-packages\setuptools\config\_apply_p
+
+yprojecttoml.py:82: SetuptoolsDeprecationWarning: `project.license` as a TOML table is deprecated
+
+      !!
+
+      
+
+              ********************************************************************************
+
+              Please use a simple string containing a SPDX expression for `project.license`. You can also use `project.
+
+license-files`. (Both options available on setuptools>=77.0.0).
+
+      
+
+              By 2027-Feb-18, you need to update your project and remove deprecated calls
+
+              or your builds will no longer be supported.
+
+      
+
+              See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
+
+              ********************************************************************************
+
+      
+
+      !!
+
+        corresp(dist, value, root_dir)
+
+      C:\Users\Gebruiker\AppData\Local\Temp\pip-build-env-sfrzronm\overlay\Lib\site-packages\setuptools\config\_apply_p
+
+yprojecttoml.py:55: SetuptoolsDeprecationWarning: 'tool.setuptools.license-files' is deprecated in favor of 'project.li
+
+cense-files' (available on setuptools>=77.0.0).
+
+      !!
+
+      
+
+              ********************************************************************************
+
+      
+
+              By 2027-Feb-18, you need to update your project and remove deprecated calls
+
+              or your builds will no longer be supported.
+
+      
+
+              See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license-files for details.
+
+              ********************************************************************************
+
+      
+
+      !!
+
+        _apply_tool_table(dist, config, filename)
+
+      C:\Users\Gebruiker\AppData\Local\Temp\pip-build-env-sfrzronm\overlay\Lib\site-packages\setuptools\config\_apply_p
+
+yprojecttoml.py:61: SetuptoolsDeprecationWarning: License classifiers are deprecated.
+
+      !!
+
+      
+
+              ********************************************************************************
+
+              Please consider removing the following classifiers in favor of a SPDX license expression:
+
+      
+
+              License :: OSI Approved :: MIT License
+
+      
+
+              See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
+
+              ********************************************************************************
+
+      
+
+      !!
+
+        dist._finalize_license_expression()
+
+      C:\Users\Gebruiker\AppData\Local\Temp\pip-build-env-sfrzronm\overlay\Lib\site-packages\setuptools\dist.py:765: Se
+
+tuptoolsDeprecationWarning: License classifiers are deprecated.
+
+      !!
+
+      
+
+              ********************************************************************************
+
+              Please consider removing the following classifiers in favor of a SPDX license expression:
+
+      
+
+              License :: OSI Approved :: MIT License
+
+      
+
+              See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
+
+              ********************************************************************************
+
+      
+
+      !!
+
+        self._finalize_license_expression()
+
+      running editable_wheel
+
+      creating C:\Users\Gebruiker\AppData\Local\Temp\pip-wheel-ilrwcv05\.tmp-p1x8xn9d\pyqlib.egg-info
+
+      writing C:\Users\Gebruiker\AppData\Local\Temp\pip-wheel-ilrwcv05\.tmp-p1x8xn9d\pyqlib.egg-info\PKG-INFO
+
+      writing dependency_links to C:\Users\Gebruiker\AppData\Local\Temp\pip-wheel-ilrwcv05\.tmp-p1x8xn9d\pyqlib.egg-inf
+
+o\dependency_links.txt
+
+      writing entry points to C:\Users\Gebruiker\AppData\Local\Temp\pip-wheel-ilrwcv05\.tmp-p1x8xn9d\pyqlib.egg-info\en
+
+try_points.txt
+
+      writing requirements to C:\Users\Gebruiker\AppData\Local\Temp\pip-wheel-ilrwcv05\.tmp-p1x8xn9d\pyqlib.egg-info\re
+
+quires.txt
+
+      writing top-level names to C:\Users\Gebruiker\AppData\Local\Temp\pip-wheel-ilrwcv05\.tmp-p1x8xn9d\pyqlib.egg-info
+
+\top_level.txt
+
+      writing manifest file 'C:\Users\Gebruiker\AppData\Local\Temp\pip-wheel-ilrwcv05\.tmp-p1x8xn9d\pyqlib.egg-info\SOU
+
+RCES.txt'
+
+      reading manifest template 'MANIFEST.in'
+
+      warning: no files found matching 'qlib\*\*\*\*\*'
+
+      writing manifest file 'C:\Users\Gebruiker\AppData\Local\Temp\pip-wheel-ilrwcv05\.tmp-p1x8xn9d\pyqlib.egg-info\SOU
+
+RCES.txt'
+
+      creating 'C:\Users\Gebruiker\AppData\Local\Temp\pip-wheel-ilrwcv05\.tmp-p1x8xn9d\pyqlib-0.9.8.dist-info'
+
+      C:\Users\Gebruiker\AppData\Local\Temp\pip-build-env-sfrzronm\overlay\Lib\site-packages\setuptools\command\bdist_w
+
+heel.py:85: RuntimeWarning: Config variable 'Py_DEBUG' is unset, Python ABI tag may be incorrect
+
+        return get_flag("Py_DEBUG", fallback, warn=warn)
+
+      creating C:\Users\Gebruiker\AppData\Local\Temp\pip-wheel-ilrwcv05\.tmp-p1x8xn9d\pyqlib-0.9.8.dist-info\WHEEL
+
+      running build_py
+
+      running build_ext
+
+      Compiling qlib/data/_libs/rolling.pyx because it changed.
+
+      [1/1] Cythonizing qlib/data/_libs/rolling.pyx
+
+      building 'qlib.data._libs.rolling' extension
+
+      error: Microsoft Visual C++ 14.0 or greater is required. Get it with "Microsoft C++ Build Tools": https://visuals
+
+tudio.microsoft.com/visual-cpp-build-tools/
+
+      [end of output]
+
+  
+
+  note: This error originates from a subprocess, and is likely not a problem with pip.
+
+  ERROR: Failed building editable for pyqlib
+
+  Building wheel for gym (pyproject.toml): started
+
+  Building wheel for gym (pyproject.toml): finished with status 'done'
+
+  Created wheel for gym: filename=gym-0.26.2-py3-none-any.whl size=827739 sha256=53adf69d7b0632ba783c4f239efd23e6f43003078925aee76ee0e9a7d0fffac3
+
+  Stored in directory: c:\users\gebruiker\appdata\local\pip\cache\wheels\95\51\6c\9bb05ebbe7c5cb8171dfaa3611f32622ca4658d53f31c79077
+
+Successfully built gym
+
+Failed to build pyqlib
+
+ERROR: Could not build wheels for pyqlib, which is required to install pyproject.toml-based projects
+
+
+
+[notice] A new release of pip is available: 23.2.1 -> 26.3.1
+
+[notice] To update, run: C:\Users\Gebruiker\quantmetrics-suite-quantlib-001\quantlib\.venv\Scripts\python.exe -m pip in
+
+stall --upgrade pip
+
+EXIT: 1
+
+END: 2026-12-27T10:52:29.2794747+01:00
+
