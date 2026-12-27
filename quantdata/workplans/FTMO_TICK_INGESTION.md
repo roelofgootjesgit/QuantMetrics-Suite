@@ -1,6 +1,6 @@
 # QuantData → QuantLab: FTMO tick ingestion and research workplan
 
-**Status:** W1 FROZEN — targeted independent design review pending on the exact head SHA. No implementation, package install, actual data processing or merge authorized until that review returns APPROVE.
+**Status:** W1 REPAIR ROUND 1 — first independent design review on `06e78a0da12496d0ea9493715cc02cafb2e5fbc9` returned REQUEST CHANGES. Re-review pending on the new exact head. No implementation until APPROVE.
 **Issue:** [#197](https://github.com/roelofgootjesgit/QuantMetrics-Suite/issues/197) · **Draft PR:** [#198](https://github.com/roelofgootjesgit/QuantMetrics-Suite/pull/198) · **Base:** `468bf05917221d014e61a3dbf8fdb4f254881b5c` · **Date:** 2026-12-27 · **Importance:** 3 (ingestion / point-in-time).
 This is the single working plan for #197. Update the checklist and evidence in this file on the same task branch/PR. Root AGENTS.md, existing task contracts and safety rules take precedence. No separate orchestration project, parallel agent or governance sprint.
 
@@ -87,7 +87,7 @@ Use half-open windows [open, close), quote at close belongs to next window; stor
 | Step | Deliverable | Gate / status |
 |---|---|---|
 | W0 | Single workplan and branch tied to #197 | DONE on `94aa0700da0a3644097c42d74a9c3f92dabb2744` |
-| W1 | Freeze data contract, proposed CLI, schema/partitioning, tests, memory/disk target, actual data authorization limits | FROZEN in §9; pending targeted independent design APPROVE on exact SHA; no code or install beforehand |
+| W1 | Freeze data contract, proposed CLI, schema/partitioning, tests, memory/disk target, actual data authorization limits | Repair round 1 after REQUEST CHANGES on `06e78a0`; pending re-review; no code or install beforehand |
 | W2 | Minimal offline streaming importer + optional dependency config, offline fixtures and tests | After W1, use existing env/pin or stop if unavailable; no actual data read until cleared |
 | W3 | Local FTMO conversion, measured wall time, rows/s, peak RSS, disk, hashes and row reconciliation | Only once source time/provenance/rights and actual local processing separately approved under #197 |
 | W4 | Causal bars + FTMO M1 overlap quality report; terminal reproduction recipe | Scoped within same PR, or park if tick-only slice is necessary |
@@ -159,10 +159,10 @@ Still unknown, therefore not used as conversion authority:
 | M1 encoding | Same, exact M1 header in §1 |
 | Timestamp fields | `DATE`=`YYYY.MM.DD`, `TIME`=`HH:MM:SS.mmm` on ticks and `HH:MM:SS` on M1; naive; millisecond precision where present |
 | Source timezone contract | `ftmo_mt5_gmt2_us_dst_v1` |
-| Offset rule | `GMT+2` when US standard time; `GMT+3` when US daylight time. Equivalent mapping: `America/New_York` local time plus 7 hours. Do **not** use `Europe/Prague`, `Europe/Athens`, fixed `GMT+2`, or naive UTC. |
-| DST fail-closed | Nonexistent or ambiguous naive timestamps are rejected. No guessed fold. |
-| Quote fields | `BID`/`ASK` decimal text; blank means that side did not update on this row |
-| Flags | Integer bitmask preserved exactly; sample values 6 and 4 match BID\|ASK and ASK |
+| Offset rule | Explicit source-clock table in §9.2.1. Do **not** use `America/New_York + 7h`, `zoneinfo`, `Europe/Prague`, `Europe/Athens`, fixed `GMT+2`, or naive UTC. |
+| DST fail-closed | Any source timestamp inside a frozen reject window is a run abort. No guessed fold. |
+| Quote fields | `BID`/`ASK` decimal text. Blank-as-no-update is **sample-inferred** from this export, not from MqlTick docs. Disposition table in §9.2.2. |
+| Flags | Integer bitmask preserved exactly; sample values 6 and 4 match BID\|ASK and ASK. Flag/blank mismatches follow §9.2.2. |
 | Last/volume | Preserve null when blank; never fabricate broker volume |
 | Raw identity | Preserve original date/time text, source row ordinal, flags, and exact input SHA-256 |
 | Canonical time | Store both source-naive timestamp and UTC; never strip timezone after conversion |
@@ -170,7 +170,79 @@ Still unknown, therefore not used as conversion authority:
 
 `--source-timezone` is required and must equal `ftmo_mt5_gmt2_us_dst_v1`. Any other value is denied. There is no implicit default.
 
-W3 remains blocked until all of the following are true: design APPROVE, W2 fixture PASS, full-file tick SHA-256 recorded, tick-file DST/session continuity checked against the frozen offset rule, and rights no longer `UNKNOWN`. If tick continuity contradicts the official offset rule, stop; do not convert.
+### 9.2.1 Explicit timezone table
+
+All bounds are naive FTMO source-clock times. UTC = source minus the listed offset. No `tzdata` dependency.
+
+| Source interval | Offset | Disposition |
+|---|---|---|
+| `(-inf, 2026-03-08 07:00:00.000)` | GMT+2 | accept mapping |
+| `[2026-03-08 07:00:00.000, 2026-03-08 11:00:00.000)` | none | abort `TIMESTAMP_TRANSITION_WINDOW` |
+| `[2026-03-08 11:00:00.000, 2026-11-01 08:00:00.000)` | GMT+3 | accept mapping |
+| `[2026-11-01 08:00:00.000, 2026-11-01 10:00:00.000)` | none | abort `TIMESTAMP_TRANSITION_WINDOW` |
+| `[2026-11-01 10:00:00.000, +inf)` | GMT+2 | accept mapping |
+
+Rationale: FTMO states GMT+2 until 8 Mar 2026 and GMT+3 from that Sunday; 26 Mar 2026 confirms GMT+3 across the European change; 22 Oct 2026 states GMT+3 until 2 Nov 2026 and GMT+2 thereafter, with the platform clock moving from 10:00 back to 09:00 on 1 Nov. The March notice gives a 07:00 GMT+2 to 11:00 GMT+3 unavailability window, not a one-hour skip. NY+7 would fold 08:00–09:00 on 1 Nov and is therefore not equivalent. The reject windows cover both the official unavailability/fold text and the NY+7 conflict. Fixture clocks:
+
+- `2026-03-08 06:59:59.999` → `2026-03-08 04:59:59.999Z`
+- `2026-03-08 07:00:00.000` → abort
+- `2026-03-08 11:00:00.000` → `2026-03-08 08:00:00.000Z`
+- `2026-11-01 07:59:59.999` → `2026-11-01 04:59:59.999Z`
+- `2026-11-01 08:00:00.000` → abort
+- `2026-11-01 09:30:00.000` → abort
+- `2026-11-01 10:00:00.000` → `2026-11-01 08:00:00.000Z`
+
+### 9.2.2 Flag and blank disposition
+
+Known mask bits: `2|4|8|16|32|64`. Blank BID/ASK meaning is sample-inferred.
+
+| BID | ASK | Flags | Disposition |
+|---|---|---|---|
+| present finite >0 | present finite >0 | bit 2 and bit 4 set | accept; both sides update |
+| blank | present finite >0 | bit 2 unset, bit 4 set | accept; ask updates, bid unchanged |
+| present finite >0 | blank | bit 2 set, bit 4 unset | accept; bid updates, ask unchanged |
+| present | present | either side bit unset | reject row `FLAG_QUOTE_MISMATCH` |
+| blank | present | bit 2 set | reject row `FLAG_QUOTE_MISMATCH` |
+| present | blank | bit 4 set | reject row `FLAG_QUOTE_MISMATCH` |
+| blank | blank | any | reject row `QUOTE_BOTH_BLANK` |
+| non-finite or `<=0` when present | any | any | reject row `QUOTE_NON_POSITIVE` |
+| any | any | `flags==0` | reject row `FLAGS_EMPTY` |
+| any | any | bits outside known mask | reject row `FLAGS_UNKNOWN_BITS` |
+| LAST/VOLUME blank | | corresponding bit 8/16 must be unset; mismatch rejects `FLAG_QUOTE_MISMATCH` |
+| LAST/VOLUME present | | must be finite; LAST `>0` if present; VOLUME `>=0` if present |
+
+A rejected row is counted, written nowhere as an accepted tick, and does **not** update `bid_state`/`ask_state`. It also does not by itself reset state.
+
+### 9.2.3 Causal gap reset
+
+This rule is an implementation assumption, not an FTMO session calendar.
+
+- Compare each accepted row with the previous accepted row using `ts_utc`.
+- If there is no previous accepted row, state starts empty.
+- If `ts_utc - previous_accepted_ts_utc > 900` seconds, reset `bid_state` and `ask_state` to empty **before** applying the current row.
+- A gap of exactly 900 seconds does **not** reset.
+- Rejected rows are ignored for gap measurement.
+- Equal timestamps never reset.
+- After reset, `quote_state_valid` stays false until both sides have been updated again and `ask_state >= bid_state`.
+
+### 9.2.4 Abort versus reject
+
+| Condition | Action | Reason | State effect | Success manifest | Exit |
+|---|---|---|---|---|---|
+| missing/wrong header, non-UTF8, unreadable input | abort run | `HEADER_INVALID` / `INPUT_NOT_UTF8` / `INPUT_UNREADABLE` | none | no | 2 |
+| output path exists | abort run | `OUTPUT_EXISTS` | none | no | 2 |
+| PyArrow missing or not `23.0.1` | abort run | `IMPORT_DEPENDENCY_MISSING` | none | no | 2 |
+| `--source-timezone` missing or not the frozen contract | abort run | `TIMEZONE_CONTRACT_DENIED` | none | no | 2 |
+| `--bars` supplied during W2 tick-only slice | abort run | `BARS_NOT_IN_SLICE` | none | no | 2 |
+| source timestamp in §9.2.1 reject window or unparsable time | abort run | `TIMESTAMP_TRANSITION_WINDOW` / `TIMESTAMP_INVALID` | none | no | 2 |
+| accepted or rejected parseable timestamp earlier than previous parseable timestamp | abort run | `TIMESTAMP_DISORDER` | none | no | 2 |
+| row disposition reject in §9.2.2 | reject row | row reason | no state update | allowed | 0 if no abort |
+| after applying updates, both states present and `ask_state < bid_state` | reject row | `QUOTE_CROSSED` | no state update | allowed | 0 if no abort |
+| interruption / exception | abort run | `RUN_INTERRUPTED` | none | no | 2 |
+
+A run with only row-level rejects may publish a success manifest if hashes and `accepted + rejected = source_rows` reconcile. Any abort leaves no success manifest and removes the staging directory.
+
+W3 conversion remains blocked until all of the following are true: design APPROVE, W2 fixture PASS, a separately authorized **read-only preflight** records full-file tick SHA-256 and checks DST/session continuity against §9.2.1, and rights are no longer `UNKNOWN`. If tick continuity contradicts the frozen offset table, stop; do not convert. Preflight is not W3 conversion and writes no research dataset.
 
 ### 9.3 CLI
 
@@ -179,11 +251,11 @@ quantdata ingest-ftmo --ticks <local-file> --output <new-local-dir> --source-tim
 ```
 
 - `--ticks`, `--output`, `--source-timezone` are required.
-- `--bars` is optional so the first implementation slice can land tick conversion first, as issue #197 allows. If `--bars` is present, W4 reconciliation runs in the same command after ticks succeed.
-- `--block-size-bytes` default `8388608` (8 MiB). Reject values `<1048576` or `>67108864`.
+- W2 is tick-only. `--bars` is denied with `BARS_NOT_IN_SLICE` until W4 is implemented in this same PR.
+- `--block-size-bytes` default `8388608` (8 MiB). Reject values `<65536` or `>67108864` so fixtures can force multi-batch reads.
 - Existing QD-002 `validate` CLI, bounds, stdout-only reports and tests stay unchanged.
 - `ingest-ftmo` writes files; `validate` still writes none.
-- Output directory must not exist. Stage under `<output>.staging-<pid>` and rename only after hashes, row reconciliation and manifest succeed. Interrupted or failed runs leave no success manifest.
+- Output directory must not exist. Stage under `<output>.staging-<pid>` and rename only after hashes, row reconciliation and manifest succeed. Interrupted or failed runs leave no success manifest. On abort, delete the staging directory created by this process. Do not delete a pre-existing unrelated staging directory.
 - Missing PyArrow, or PyArrow version other than `23.0.1`, fails closed with a bounded reason code and nonzero exit.
 - `import quantdata` and `quantdata validate` must work when PyArrow is absent.
 
@@ -193,7 +265,7 @@ quantdata ingest-ftmo --ticks <local-file> --output <new-local-dir> --source-tim
 - Declare optional extra in `quantdata/pyproject.toml` only: `import = ["pyarrow==23.0.1"]`. Keep `dependencies = []`.
 - Do not change root `requirements-dev.txt`, CI, or the parked QD-003 `pyarrow==26.0.1` store pin.
 - Lazy-import PyArrow inside ingest modules only.
-- Streaming reader: `pyarrow.csv.open_csv` with explicit schema, UTF-8, TAB, bounded block size. Forbidden: `read_all()`, whole-file pandas, accumulating all rows/partitions, unbounded sort.
+- Streaming reader: `pyarrow.csv.open_csv` with explicit **string** schema, UTF-8, TAB, bounded block size. Parse decimals and timestamps per row so one bad value cannot fail a whole block. Forbidden: `read_all()`, whole-file pandas, accumulating all rows/partitions, unbounded sort.
 - Hash inputs with 1 MiB buffers.
 - Writer: Parquet, `compression="zstd"`, `compression_level=3`, bounded row groups. No pandas metadata.
 
@@ -217,25 +289,16 @@ Tick Parquet columns:
 | `last` | decimal128(12, 5) | null if source blank |
 | `volume` | decimal128(18, 8) | null if source blank |
 | `flags` | int32 | original mask |
-| `bid_updated` | bool | `flags & 2 != 0` |
-| `ask_updated` | bool | `flags & 4 != 0` |
+| `bid_updated` | bool | true only when BID is present and bit 2 is set |
+| `ask_updated` | bool | true only when ASK is present and bit 4 is set |
+| `bid_state` | decimal128(12, 5) | causal carried bid after §9.2.3 |
+| `ask_state` | decimal128(12, 5) | causal carried ask after §9.2.3 |
+| `quote_state_valid` | bool | both states present and `ask_state >= bid_state` |
+| `mid_state` | decimal128(12, 5) | non-executable mid, null unless valid |
+| `spread_state` | decimal128(12, 5) | null unless valid |
+| `state_reset` | bool | true when §9.2.3 reset before this row |
 
-Derived causal state, written beside raw ticks or as columns on the same rows:
-
-- `bid_state`, `ask_state`: last accepted updated quote, carried only inside an uninterrupted accepted sequence.
-- Reset state on session/gap boundaries. Do not carry Friday close into Monday open. Do not fill unexplained gaps.
-- `quote_state_valid` false until both sides exist and `ask_state >= bid_state`.
-- `mid_state = (bid_state + ask_state) / 2` only when `quote_state_valid`; MID is non-executable.
-- `spread_state = ask_state - bid_state` only when valid.
-
-Reject or separately count, never silently repair:
-
-- malformed rows, non-UTF8, wrong header
-- non-finite or non-positive updated quotes
-- crossed valid state (`ask_state < bid_state`)
-- naive timestamps that cannot be mapped
-- `ts_source_naive` earlier than the previous accepted row
-- equal timestamps kept in source order; equality is not a duplicate
+Derived state lives only as columns on accepted tick rows. Rejected rows are counted in the quality report and omitted from tick Parquet. Equal timestamps keep source order.
 
 Partition ticks by UTC date: `ticks/YYYY-MM-DD.parquet`. One open writer at a time plus the current batch. No month-or-larger in-memory accumulation.
 
@@ -271,21 +334,21 @@ New tests:
 
 - exact tick/M1 headers, UTF-8, TAB, CRLF
 - sparse BID/ASK blanks with flags 6 and 4
+- every §9.2.2 mismatch row is rejected and does not update state
 - equal timestamps preserve `source_row` order
-- out-of-order timestamp fails closed
-- nonexistent/ambiguous DST local times fail closed
-- GMT+2 vs GMT+3 mapping on fixed fixture clocks, including 2026-03-08 and 2026-11-01 boundaries
-- crossed/non-positive/malformed quotes counted and rejected
-- batch-size invariance of ticks and, if implemented, bars
-- session/gap state reset
-- incomplete last window omitted
-- source hash and row reconciliation
+- out-of-order timestamp aborts with no success manifest
+- §9.2.1 fixture clocks, including abort windows
+- crossed quote rejects the row and leaves previous state unchanged
+- batch-size invariance of accepted ticks using `--block-size-bytes 65536` on a fixture larger than one block
+- gap of 900 seconds does not reset; 901 seconds resets
+- source hash and `accepted + rejected = source_rows`
 - existing output directory denied
-- interrupted staging leaves no success manifest
+- interrupted staging leaves no success manifest and removes this process staging dir
+- `--bars` denied in W2
 - missing/wrong PyArrow fails closed; `validate` still works without importing ingest
 - no network, no R2, no writes outside the requested output/staging paths
 
-W2 must not open the real Downloads CSVs.
+W2 must not open the real Downloads CSVs. Representative fixture: at least 3 CSV blocks at 64 KiB, covering one UTC date boundary and one gap reset. Disk budget for W2 fixtures: `< 50 MiB` output.
 
 ### 9.9 Resource targets and authorization limits
 
@@ -299,7 +362,10 @@ W2 must not open the real Downloads CSVs.
 
 - Branch: `research/qd-197-ftmo-tick-import`
 - Design base: `94aa0700da0a3644097c42d74a9c3f92dabb2744`
+- First W1 head: `06e78a0da12496d0ea9493715cc02cafb2e5fbc9`
+- First review: REQUEST CHANGES on `06e78a0`; blockers were timezone equivalence, flag/blank mismatches, undefined gap reset, and abort/reject conflicts
+- Repair round: 1 of 2
 - Changed files in W1: `quantdata/workplans/FTMO_TICK_INGESTION.md`
 - Commands: bounded header/tail reads; `python -c "import pyarrow"` → `23.0.1`, Zstd available; no importer tests yet
 - Real data processed: no
-- Next: independent design review on the W1 head SHA
+- Next: independent design re-review on the repair head SHA
