@@ -134,7 +134,7 @@ def test_gap_reset_threshold(tmp_path: Path) -> None:
 def test_batch_invariance_and_utc_day_split(tmp_path: Path) -> None:
     rows = []
     start = datetime(2026, 1, 5, 1, 5, 0)
-    for index in range(2500):
+    for index in range(4000):
         stamp = start + timedelta(milliseconds=index * 400)
         rows.append(
             _row(
@@ -163,14 +163,21 @@ def test_batch_invariance_and_utc_day_split(tmp_path: Path) -> None:
         source_timezone=TIMEZONE_CONTRACT,
         block_size_bytes=8 * 1024 * 1024,
     )
-    assert a["accepted"] == b["accepted"] == 2501
+    assert a["accepted"] == b["accepted"] == 4001
+    assert a["dataset_id"] == b["dataset_id"]
     files_a = sorted(path.name for path in (out_a / "ticks").glob("*.parquet"))
     files_b = sorted(path.name for path in (out_b / "ticks").glob("*.parquet"))
     assert files_a == files_b
     for name in files_a:
-        left = pq.read_table(out_a / "ticks" / name).column("source_row").to_pylist()
-        right = pq.read_table(out_b / "ticks" / name).column("source_row").to_pylist()
-        assert left == right
+        left = pq.read_table(out_a / "ticks" / name)
+        right = pq.read_table(out_b / "ticks" / name)
+        assert left.equals(right)
+    quality = json.loads((out_a / "quality_report.json").read_text(encoding="utf-8"))
+    assert quality["peak_rss_bytes"] is not None
+    assert quality["peak_disk_bytes"] > 0
+    manifest = json.loads((out_a / "dataset_manifest.json").read_text(encoding="utf-8"))
+    assert manifest["source_rows"] == 4001
+    assert manifest["accepted"] + manifest["rejected"] == manifest["source_rows"]
 
 
 def test_output_exists_bars_denied_and_zero_accepted(tmp_path: Path) -> None:
@@ -253,3 +260,72 @@ def test_cli_and_validate_without_touching_downloads(tmp_path: Path, monkeypatch
         )
     )
     assert report["structural_validation"] == "PASS"
+
+
+def test_reject_classes_and_state_unchanged(tmp_path: Path) -> None:
+    ticks = _write_ticks(
+        tmp_path / "rejects.csv",
+        [
+            _row("2026.01.05", "01:05:00.000", "2000.10", "2000.40", "6"),
+            _row("2026.01.05", "01:05:01.000", "", "", "6"),
+            _row("2026.01.05", "01:05:02.000", "0", "2000.40", "6"),
+            _row("2026.01.05", "01:05:03.000", "2000.10", "2000.40", "0"),
+            _row("2026.01.05", "01:05:04.000", "2000.10", "2000.40", "128"),
+            _row("2026.01.05", "01:05:05.000", "2000.10", "2000.40", "6") + "\textra",
+            _row("2026.01.05", "01:05:06.000", "12345678.5", "2000.40", "6"),
+            _row("2026.01.05", "01:05:07.000", "2000.123456", "2000.40", "6"),
+            _row("2026.01.05", "01:05:08.000", "2000.11", "2000.41", "6"),
+        ],
+    )
+    out = tmp_path / "out"
+    result = ingest_ftmo(ticks=str(ticks), output=str(out), source_timezone=TIMEZONE_CONTRACT)
+    assert result["accepted"] == 2
+    assert result["rejected"] == 7
+    table = pq.read_table(next((out / "ticks").glob("*.parquet")))
+    assert table.column("source_row").to_pylist() == [1, 9]
+    assert str(table.column("bid_state").to_pylist()[0]) == "2000.10000"
+    assert str(table.column("bid_state").to_pylist()[1]) == "2000.11000"
+
+
+def test_oversized_decimal_after_row_group_cleans_staging(tmp_path: Path) -> None:
+    rows = [_row("2026.01.05", "01:05:00.000", "2000.10", "2000.40", "6")]
+    start = datetime(2026, 1, 5, 1, 5, 1)
+    for index in range(10000):
+        stamp = start + timedelta(milliseconds=index)
+        rows.append(
+            _row(stamp.strftime("%Y.%m.%d"), stamp.strftime("%H:%M:%S.%f")[:-3], "2000.10", "2000.40", "6")
+        )
+    rows.append(_row("2026.01.05", "02:00:00.000", "12345678.5", "2000.40", "6"))
+    ticks = _write_ticks(tmp_path / "big.csv", rows)
+    out = tmp_path / "out"
+    result = ingest_ftmo(ticks=str(ticks), output=str(out), source_timezone=TIMEZONE_CONTRACT)
+    assert result["rejected"] == 1
+    assert result["accepted"] == 10001
+    leftovers = list(tmp_path.glob("out.staging-*"))
+    assert leftovers == []
+
+
+def test_missing_pyarrow_fails_closed(tmp_path: Path, monkeypatch) -> None:
+    ticks = _write_ticks(
+        tmp_path / "ticks.csv",
+        [_row("2026.01.05", "01:05:00.000", "2000.10", "2000.40", "6")],
+    )
+
+    def _missing():
+        raise QuantdataError(reasons.IMPORT_DEPENDENCY_MISSING, message="pyarrow is required")
+
+    monkeypatch.setattr("quantdata.ingest.engine._require_pyarrow", _missing)
+    with pytest.raises(QuantdataError) as missing:
+        ingest_ftmo(ticks=str(ticks), output=str(tmp_path / "out"), source_timezone=TIMEZONE_CONTRACT)
+    assert reasons.IMPORT_DEPENDENCY_MISSING in missing.value.reason_codes
+    assert not (tmp_path / "out").exists()
+
+
+def test_repeat_dataset_id(tmp_path: Path) -> None:
+    ticks = _write_ticks(
+        tmp_path / "ticks.csv",
+        [_row("2026.01.05", "01:05:00.000", "2000.10", "2000.40", "6")],
+    )
+    first = ingest_ftmo(ticks=str(ticks), output=str(tmp_path / "a"), source_timezone=TIMEZONE_CONTRACT)
+    second = ingest_ftmo(ticks=str(ticks), output=str(tmp_path / "b"), source_timezone=TIMEZONE_CONTRACT)
+    assert first["dataset_id"] == second["dataset_id"]

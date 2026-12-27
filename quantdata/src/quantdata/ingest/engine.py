@@ -63,8 +63,17 @@ def _peak_rss_bytes() -> int | None:
 
             counters = PROCESS_MEMORY_COUNTERS()
             counters.cb = ctypes.sizeof(PROCESS_MEMORY_COUNTERS)
-            handle = ctypes.windll.kernel32.GetCurrentProcess()
-            if ctypes.windll.psapi.GetProcessMemoryInfo(handle, ctypes.byref(counters), counters.cb):
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            psapi = ctypes.WinDLL("psapi", use_last_error=True)
+            kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+            psapi.GetProcessMemoryInfo.argtypes = [
+                wintypes.HANDLE,
+                ctypes.POINTER(PROCESS_MEMORY_COUNTERS),
+                wintypes.DWORD,
+            ]
+            psapi.GetProcessMemoryInfo.restype = wintypes.BOOL
+            handle = kernel32.GetCurrentProcess()
+            if psapi.GetProcessMemoryInfo(handle, ctypes.byref(counters), counters.cb):
                 return int(counters.PeakWorkingSetSize)
         except Exception:
             return None
@@ -245,7 +254,8 @@ def ingest_ftmo(
             }
         )
 
-        dataset_id = _canonical_dataset_id(output_files)
+        tick_files = [item for item in output_files if item["path"].startswith("ticks/")]
+        dataset_id = _canonical_dataset_id(tick_files)
         manifest = {
             "dataset_id": dataset_id,
             "source_id": SOURCE_ID,
@@ -255,6 +265,14 @@ def ingest_ftmo(
             "source_sha256": source_sha,
             "python_version": sys.version.split()[0],
             "pyarrow_version": pyarrow_version,
+            "schema": "ftmo_mt5_xauusd_ticks_v1",
+            "coverage": {
+                "first_ts_utc": quality["first_ts_utc"],
+                "last_ts_utc": quality["last_ts_utc"],
+            },
+            "source_rows": counters.source_rows,
+            "accepted": counters.accepted,
+            "rejected": counters.rejected,
             "research_eligible": False,
             "availability_time_verified": False,
             "rights_status": "UNKNOWN",
@@ -272,6 +290,17 @@ def ingest_ftmo(
         lines = [f"{item['sha256']}  {item['path']}" for item in output_files]
         lines.append(f"{sha256_file(manifest_path)}  dataset_manifest.json")
         sums_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        quality["peak_disk_bytes"] = sum(path.stat().st_size for path in staging.rglob("*") if path.is_file())
+        quality_path.write_text(json.dumps(quality, indent=2) + "\n", encoding="utf-8")
+        for item in output_files:
+            if item["path"] == "quality_report.json":
+                item["bytes"] = quality_path.stat().st_size
+                item["sha256"] = sha256_file(quality_path)
+        manifest["files"] = output_files
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        lines = [f"{item['sha256']}  {item['path']}" for item in output_files]
+        lines.append(f"{sha256_file(manifest_path)}  dataset_manifest.json")
+        sums_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
         staging.rename(output_path)
         quality["output"] = str(output_path)
         quality["dataset_id"] = dataset_id
@@ -280,13 +309,18 @@ def ingest_ftmo(
         raise QuantdataError(reasons.INPUT_NOT_UTF8, message="tick input is not UTF-8") from exc
     except QuantdataError:
         raise
+    except KeyboardInterrupt as exc:
+        raise QuantdataError(reasons.RUN_INTERRUPTED, message="ingest interrupted") from exc
     except Exception as exc:  # noqa: BLE001
         raise QuantdataError(reasons.RUN_INTERRUPTED, message="ingest interrupted") from exc
     finally:
         if writer is not None:
-            try:
-                writer.close()
-            except Exception:
-                pass
+            if output_path.exists():
+                try:
+                    writer.close()
+                except Exception:
+                    pass
+            else:
+                writer.abort_close()
         if staging.exists() and not output_path.exists():
             shutil.rmtree(staging, ignore_errors=True)

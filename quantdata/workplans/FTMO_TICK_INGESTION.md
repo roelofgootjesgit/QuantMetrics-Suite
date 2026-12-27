@@ -400,6 +400,9 @@ W2 must not open the real Downloads CSVs. Representative fixture: at least 3 CSV
 - CLI: `quantdata ingest-ftmo --ticks --output --source-timezone ftmo_mt5_gmt2_us_dst_v1`
 - Dependency: existing `pyarrow==23.0.1`; optional extra declared; no install
 - Real Downloads CSVs opened: no
-- Tests: `python -m pytest quantdata/tests -q` → 63 passed
+- First W2 head: `41e70c7b09371329f2e60f901f70dde339cbd6c2`
+- First implementation review: REQUEST CHANGES on `41e70c7` (precision abort/staging leak, non-reproducible dataset_id, missing RSS/manifest evidence, missing required tests)
+- Repair round: 1 of 2
+- Tests: `python -m pytest quantdata/tests -q` → 67 passed
 - W3 blockers: FTMO local-storage/research rights remain `UNKNOWN`; full-file SHA-256/DST continuity preflight is not authorized
-- Next: owner decision on W3 preflight/rights; W5 implementation review after the W2 head is published
+- Next: implementation re-review on the repair head

@@ -111,3 +111,12 @@ class DailyTickWriter:
 
     def close(self) -> None:
         self.close_day()
+
+    def abort_close(self) -> None:
+        self._buffer.clear()
+        if self._writer is not None:
+            try:
+                self._writer.close()
+            except Exception:
+                pass
+            self._writer = None

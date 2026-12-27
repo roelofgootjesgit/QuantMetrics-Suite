@@ -66,6 +66,15 @@ def _parse_decimal(text: str, scale: int) -> Decimal:
     exponent = value.as_tuple().exponent
     if isinstance(exponent, int) and exponent < -scale:
         raise ValueError("excess precision")
+    digits = len(value.as_tuple().digits)
+    if digits > 12 and scale == PRICE_SCALE:
+        raise ValueError("excess precision")
+    if digits > 18 and scale == VOLUME_SCALE:
+        raise ValueError("excess precision")
+    if scale == PRICE_SCALE and abs(value) >= Decimal("10000000"):
+        raise ValueError("excess precision")
+    if scale == VOLUME_SCALE and abs(value) >= Decimal("10000000000"):
+        raise ValueError("excess precision")
     return value
 
 
