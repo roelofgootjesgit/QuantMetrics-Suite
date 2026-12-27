@@ -31,7 +31,7 @@ Issue [#193](https://github.com/roelofgootjesgit/QuantMetrics-Suite/issues/193).
 
 ## QLAB-004
 
-Issue [#195](https://github.com/roelofgootjesgit/QuantMetrics-Suite/issues/195). Bar-based LightGBM research: [`experiments/QLAB-004/`](experiments/QLAB-004/). Eligibility is **BLOCKED** for real Parquet read and training. Fixture design may proceed. Real training waits on a separate data-gate approval.
+Issue [#195](https://github.com/roelofgootjesgit/QuantMetrics-Suite/issues/195). Bar-based LightGBM research: [`experiments/QLAB-004/`](experiments/QLAB-004/). Eligibility is **BLOCKED** for real Parquet read and training. A synthetic fixture bar-path ran for mechanics only. Real training waits on a separate data-gate approval.
 
 ## Research sequence (proposed; not authorized execution)
 
