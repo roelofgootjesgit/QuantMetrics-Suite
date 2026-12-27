@@ -1,0 +1,3 @@
+[submodule "quantlab/qlib"]
+	path = quantlab/qlib
+	url = https://github.com/microsoft/qlib.git
