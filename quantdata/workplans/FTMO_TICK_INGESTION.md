@@ -1,7 +1,7 @@
 # QuantData → QuantLab: FTMO tick ingestion and research workplan
 
-**Status:** PROPOSED — design review pending. No implementation, package install, actual data processing or merge authorized by this document alone.
-**Issue:** [#197](https://github.com/roelofgootjesgit/QuantMetrics-Suite/issues/197) · **Base:** `468bf05917221d014e61a3dbf8fdb4f254881b5c` · **Date:** 2026-12-27 · **Importance:** 3 (ingestion / point-in-time).
+**Status:** W1 FROZEN — targeted independent design review pending on the exact head SHA. No implementation, package install, actual data processing or merge authorized until that review returns APPROVE.
+**Issue:** [#197](https://github.com/roelofgootjesgit/QuantMetrics-Suite/issues/197) · **Draft PR:** [#198](https://github.com/roelofgootjesgit/QuantMetrics-Suite/pull/198) · **Base:** `468bf05917221d014e61a3dbf8fdb4f254881b5c` · **Date:** 2026-12-27 · **Importance:** 3 (ingestion / point-in-time).
 This is the single working plan for #197. Update the checklist and evidence in this file on the same task branch/PR. Root AGENTS.md, existing task contracts and safety rules take precedence. No separate orchestration project, parallel agent or governance sprint.
 
 ## 1. Objective and current state
@@ -10,8 +10,8 @@ Make the existing local FTMO MT5 XAUUSD export usable with a normal terminal com
 
 | Item | Status / evidence |
 |---|---|
-| FTMO tick export | Owner reports local file ~2.89 GB; issue #197 identifies `XAUUSD_202512290105_202612242044.csv`. Actual header, size, row count, hash, contract and time semantics not verified here. |
-| FTMO M1 export | Owner reports local `XAUUSD_M1_202609140846_202612242044.csv`; overlap/price basis not verified. |
+| FTMO tick export | Bounded header/sample only. Path `%USERPROFILE%\Downloads\XAUUSD_202512290105_202612242044.csv`. Size `2956710504` bytes. UTF-8, no BOM, tab delimiter, CRLF. Header fields, tab-separated: `<DATE>`, `<TIME>`, `<BID>`, `<ASK>`, `<LAST>`, `<VOLUME>`, `<FLAGS>`. First sample `2025.12.29 01:05:00.990`; last sample `2026.12.24 20:44:56.254`. Full row count, SHA-256, DST continuity and quote-state census remain W3. |
+| FTMO M1 export | Bounded header/sample only. Path `%USERPROFILE%\Downloads\XAUUSD_M1_202609140846_202612242044.csv`. Size `6191068` bytes. Same encoding/delimiter. Header fields, tab-separated: `<DATE>`, `<TIME>`, `<OPEN>`, `<HIGH>`, `<LOW>`, `<CLOSE>`, `<TICKVOL>`, `<VOL>`, `<SPREAD>`. First sample `2026.09.14 08:46:00`; last sample `2026.12.24 20:44:00`. Price basis of OHLC is **not** attested. Overlap comparison stays W4. |
 | Databento gold trades | Owner reports local converted outputs under `QuantLabData/research/gold-futures/databento/v1`, source GLBX.MDP3 trades, GC.FUT + XAU.OPT; original ZIP SHA256 `b85ed0346ce83e498fc3a7507f7fa1c13310c16865b2a543bea93e6871fb93e4`. No R2 upload confirmed. Keep futures, spreads and options separate; not XAUUSD and not executable bid/ask. |
 | Legacy R2 opclw-v1 | Remains unverified; do not relabel or use as verified spot XAUUSD. |
 | QuantData QD-002 | Existing synthetic BID CSV validator; preserve CLI/8 MiB / 10k-row / 31-day bounds, tests and false eligibility flags. |
@@ -86,8 +86,8 @@ Use half-open windows [open, close), quote at close belongs to next window; stor
 
 | Step | Deliverable | Gate / status |
 |---|---|---|
-| W0 | Single workplan and branch tied to #197 | DRAFT (this document) |
-| W1 | Freeze data contract, proposed CLI, schema/partitioning, tests, memory/disk target, actual data authorization limits | Pending targeted independent design APPROVE on exact SHA; no code or install beforehand |
+| W0 | Single workplan and branch tied to #197 | DONE on `94aa0700da0a3644097c42d74a9c3f92dabb2744` |
+| W1 | Freeze data contract, proposed CLI, schema/partitioning, tests, memory/disk target, actual data authorization limits | FROZEN in §9; pending targeted independent design APPROVE on exact SHA; no code or install beforehand |
 | W2 | Minimal offline streaming importer + optional dependency config, offline fixtures and tests | After W1, use existing env/pin or stop if unavailable; no actual data read until cleared |
 | W3 | Local FTMO conversion, measured wall time, rows/s, peak RSS, disk, hashes and row reconciliation | Only once source time/provenance/rights and actual local processing separately approved under #197 |
 | W4 | Causal bars + FTMO M1 overlap quality report; terminal reproduction recipe | Scoped within same PR, or park if tick-only slice is necessary |
@@ -113,6 +113,193 @@ One local active task after WIP check. 2h initial implementation timebox after W
 
 ## 8. Handoff and current checkpoint
 
-**Next action:** one focused independent design review of W1 on the current draft PR SHA, not a full architecture review. Cursor opens the same branch/PR and only proceeds after applicable approval. No code implemented yet, no test execution, no real data processing, no new dependency, no merge. If a necessary fact cannot be verified, state the single missing fact and continue only the permitted narrow scope.
+**Next action:** one focused independent design review of W1 on the current draft PR SHA, not a full architecture review. Cursor continues on the same branch/PR and only implements after APPROVE. No code implemented yet, no test execution, no real data processing, no new dependency, no merge. If a necessary fact cannot be verified, state the single missing fact and continue only the permitted narrow scope.
 
 Record after each slice: base/head SHA, changed files, commands/results, CI links, measured RAM/disk/time, data eligibility/limitations, reviewer verdict and exact SHA, owner decision, and next single action. Update this workplan/checklist instead of creating parallel plans.
+
+## 9. W1 frozen design
+
+This section freezes the #197 implementation contract. Review verdict must be APPROVE / REQUEST CHANGES / BLOCK on the exact head SHA that contains this freeze. Implementation starts only after APPROVE.
+
+### 9.1 Evidence captured for this freeze
+
+Bounded local inspection, not a conversion:
+
+- Tick header/sample and M1 header/sample as recorded in §1.
+- Tick sample rows include paired quotes with `FLAGS=6` and ask-only updates with blank `BID` and `FLAGS=4`. `LAST` and `VOLUME` are blank in the inspected sample.
+- File sizes above. Tick SHA-256 and full-file quality counts are deferred to W3 so W1 does not ingest the multi-GB file into the agent.
+
+Official time evidence, fetched 2026-12-27:
+
+- FTMO FAQ [account specifications](https://ftmo.com/en/faq/what-are-the-account-specifications/): MetaTrader 4 / MetaTrader 5 server time = `GMT+2 +DST`.
+- FTMO [Trading Update 5 Mar 2026](https://ftmo.com/en/blog/trading-updates/trading-update-5-mar-2026/): until 8 Mar 2026 platform time `GMT+2`; from Sunday 8 Mar 2026 `GMT+3`. US DST start.
+- FTMO [Trading Update 26 Mar 2026](https://ftmo.com/en/blog/trading-updates/trading-update-26-mar-2026/): platform time remains `GMT+3` across the European DST change on 29 Mar 2026.
+- FTMO [Trading Update 22 Oct 2026](https://ftmo.com/en/blog/trading-updates/trading-update-22-oct-2026/): `GMT+3` until 2 Nov 2026 and `GMT+2` thereafter. US DST end on 1 Nov 2026; platform clocks move back at 10:00 to 09:00.
+
+MetaQuotes tick-flag evidence:
+
+- [MqlTick](https://www.mql5.com/en/docs/constants/structures/mqltick) documents `flags` as the changed-field mask.
+- MQL5 book table: `TICK_FLAG_BID=2`, `TICK_FLAG_ASK=4`, `TICK_FLAG_LAST=8`, `TICK_FLAG_VOLUME=16`, `TICK_FLAG_BUY=32`, `TICK_FLAG_SELL=64`.
+
+Still unknown, therefore not used as conversion authority:
+
+- Full tick-file SHA-256, row count, disorder, crossed quotes, and whether any timestamp falls in a DST gap/fold.
+- FTMO terms page fetch did not yield usable local-storage/research rights text. Rights remain `UNKNOWN`. Owner possession is not third-party rights.
+- M1 OHLC price basis.
+- Account/server identity beyond “owner-provided FTMO MT5 export”. No credentials are read.
+
+### 9.2 Source contract
+
+| Field | Frozen value |
+|---|---|
+| `source_id` | `ftmo_mt5_xauusd_ticks_v1` |
+| Provider | FTMO MT5 export, local files only |
+| Symbol | `XAUUSD` as labeled by the export filenames and owner; instrument is spot/CFD XAUUSD, not `GC=F` |
+| Tick encoding | UTF-8, no BOM, delimiter TAB, newline CRLF, exact header in §1 |
+| M1 encoding | Same, exact M1 header in §1 |
+| Timestamp fields | `DATE`=`YYYY.MM.DD`, `TIME`=`HH:MM:SS.mmm` on ticks and `HH:MM:SS` on M1; naive; millisecond precision where present |
+| Source timezone contract | `ftmo_mt5_gmt2_us_dst_v1` |
+| Offset rule | `GMT+2` when US standard time; `GMT+3` when US daylight time. Equivalent mapping: `America/New_York` local time plus 7 hours. Do **not** use `Europe/Prague`, `Europe/Athens`, fixed `GMT+2`, or naive UTC. |
+| DST fail-closed | Nonexistent or ambiguous naive timestamps are rejected. No guessed fold. |
+| Quote fields | `BID`/`ASK` decimal text; blank means that side did not update on this row |
+| Flags | Integer bitmask preserved exactly; sample values 6 and 4 match BID\|ASK and ASK |
+| Last/volume | Preserve null when blank; never fabricate broker volume |
+| Raw identity | Preserve original date/time text, source row ordinal, flags, and exact input SHA-256 |
+| Canonical time | Store both source-naive timestamp and UTC; never strip timezone after conversion |
+| Rights | `UNKNOWN` until official terms or owner-held permission evidence is recorded. Blocks W3, not W2 fixtures. |
+
+`--source-timezone` is required and must equal `ftmo_mt5_gmt2_us_dst_v1`. Any other value is denied. There is no implicit default.
+
+W3 remains blocked until all of the following are true: design APPROVE, W2 fixture PASS, full-file tick SHA-256 recorded, tick-file DST/session continuity checked against the frozen offset rule, and rights no longer `UNKNOWN`. If tick continuity contradicts the official offset rule, stop; do not convert.
+
+### 9.3 CLI
+
+```text
+quantdata ingest-ftmo --ticks <local-file> --output <new-local-dir> --source-timezone ftmo_mt5_gmt2_us_dst_v1 [--bars <local-M1-file>] [--block-size-bytes <int>]
+```
+
+- `--ticks`, `--output`, `--source-timezone` are required.
+- `--bars` is optional so the first implementation slice can land tick conversion first, as issue #197 allows. If `--bars` is present, W4 reconciliation runs in the same command after ticks succeed.
+- `--block-size-bytes` default `8388608` (8 MiB). Reject values `<1048576` or `>67108864`.
+- Existing QD-002 `validate` CLI, bounds, stdout-only reports and tests stay unchanged.
+- `ingest-ftmo` writes files; `validate` still writes none.
+- Output directory must not exist. Stage under `<output>.staging-<pid>` and rename only after hashes, row reconciliation and manifest succeed. Interrupted or failed runs leave no success manifest.
+- Missing PyArrow, or PyArrow version other than `23.0.1`, fails closed with a bounded reason code and nonzero exit.
+- `import quantdata` and `quantdata validate` must work when PyArrow is absent.
+
+### 9.4 Dependency and runtime
+
+- Reuse the already installed interpreter `CPython 3.14.4` and `pyarrow 23.0.1`. No package install in this sprint.
+- Declare optional extra in `quantdata/pyproject.toml` only: `import = ["pyarrow==23.0.1"]`. Keep `dependencies = []`.
+- Do not change root `requirements-dev.txt`, CI, or the parked QD-003 `pyarrow==26.0.1` store pin.
+- Lazy-import PyArrow inside ingest modules only.
+- Streaming reader: `pyarrow.csv.open_csv` with explicit schema, UTF-8, TAB, bounded block size. Forbidden: `read_all()`, whole-file pandas, accumulating all rows/partitions, unbounded sort.
+- Hash inputs with 1 MiB buffers.
+- Writer: Parquet, `compression="zstd"`, `compression_level=3`, bounded row groups. No pandas metadata.
+
+If the existing `23.0.1` interpreter cannot import PyArrow or Zstd, stop. Do not install a substitute.
+
+### 9.5 Tick schema and partitioning
+
+Output root for a later approved real run: `%USERPROFILE%\QuantLabData\research\xauusd\ftmo\v1\`. Tests use temporary directories only. Raw files stay outside Git and unmodified.
+
+Tick Parquet columns:
+
+| Column | Type | Meaning |
+|---|---|---|
+| `source_row` | int64 | 1-based data row ordinal, header excluded |
+| `source_date` | string | original `DATE` text |
+| `source_time` | string | original `TIME` text |
+| `ts_source_naive` | timestamp[ms] | parsed naive source clock, no timezone attached |
+| `ts_utc` | timestamp[ms, tz=UTC] | canonical UTC after attested mapping |
+| `bid` | decimal128(12, 5) | null if source blank |
+| `ask` | decimal128(12, 5) | null if source blank |
+| `last` | decimal128(12, 5) | null if source blank |
+| `volume` | decimal128(18, 8) | null if source blank |
+| `flags` | int32 | original mask |
+| `bid_updated` | bool | `flags & 2 != 0` |
+| `ask_updated` | bool | `flags & 4 != 0` |
+
+Derived causal state, written beside raw ticks or as columns on the same rows:
+
+- `bid_state`, `ask_state`: last accepted updated quote, carried only inside an uninterrupted accepted sequence.
+- Reset state on session/gap boundaries. Do not carry Friday close into Monday open. Do not fill unexplained gaps.
+- `quote_state_valid` false until both sides exist and `ask_state >= bid_state`.
+- `mid_state = (bid_state + ask_state) / 2` only when `quote_state_valid`; MID is non-executable.
+- `spread_state = ask_state - bid_state` only when valid.
+
+Reject or separately count, never silently repair:
+
+- malformed rows, non-UTF8, wrong header
+- non-finite or non-positive updated quotes
+- crossed valid state (`ask_state < bid_state`)
+- naive timestamps that cannot be mapped
+- `ts_source_naive` earlier than the previous accepted row
+- equal timestamps kept in source order; equality is not a duplicate
+
+Partition ticks by UTC date: `ticks/YYYY-MM-DD.parquet`. One open writer at a time plus the current batch. No month-or-larger in-memory accumulation.
+
+### 9.6 Bars, if `--bars` or W4 is in the same run
+
+- Windows are half-open `[open, close)` in UTC. Quote at exact close belongs to the next window.
+- Label = window open. Availability time = window close.
+- Emit a bar only for a completed window that contains at least one valid state observation. Missing windows stay missing. No fabricated bars.
+- BID / ASK / MID OHLC from causal state, not from future ticks. Tick count is the number of source rows in the window. Broker `TICKVOL`/`VOL` from the M1 export are comparison fields only.
+- Higher timeframes are causal aggregations of completed M1 bars from the same tick source.
+- Carry only the open candle across batch boundaries.
+- M1 overlap: compare generated series to the broker export only after UTC conversion of both sides. Report match rates and discrepancy classes for timestamp, OHLC and spread. Do not assume the broker M1 basis is BID. If basis remains unknown, report `BASIS_UNCONFIRMED` and still publish the numeric comparison.
+
+If bars would delay the tick importer, land ticks first in this same PR and continue bars only if the 2h implementation timebox still allows.
+
+### 9.7 Manifest, quality, hashes
+
+Required files after a successful run:
+
+- `dataset_manifest.json`
+- `quality_report.json`
+- `SHA256SUMS`
+
+Manifest records source paths, byte lengths, SHA-256, schema, `source_id`, timezone contract, PyArrow/Python versions, coverage, partition list, row reconciliation, `research_eligible=false`, `availability_time_verified=false`, rights status, and command line with secrets omitted. Dataset ID = SHA-256 of canonical UTF-8 JSON of sorted relative output paths and file hashes, excluding the manifest itself and volatile run fields. Manifest hash is separate.
+
+Quality report records accepted/rejected/filtered counts, gap list, DST rejects, crossed/invalid quotes, disorder stops, M1 comparison if requested, wall time, rows/s, peak RSS, peak disk.
+
+### 9.8 Tests for W2
+
+Offline fixtures only. Existing `quantdata/tests` QD-002 suite must remain green.
+
+New tests:
+
+- exact tick/M1 headers, UTF-8, TAB, CRLF
+- sparse BID/ASK blanks with flags 6 and 4
+- equal timestamps preserve `source_row` order
+- out-of-order timestamp fails closed
+- nonexistent/ambiguous DST local times fail closed
+- GMT+2 vs GMT+3 mapping on fixed fixture clocks, including 2026-03-08 and 2026-11-01 boundaries
+- crossed/non-positive/malformed quotes counted and rejected
+- batch-size invariance of ticks and, if implemented, bars
+- session/gap state reset
+- incomplete last window omitted
+- source hash and row reconciliation
+- existing output directory denied
+- interrupted staging leaves no success manifest
+- missing/wrong PyArrow fails closed; `validate` still works without importing ingest
+- no network, no R2, no writes outside the requested output/staging paths
+
+W2 must not open the real Downloads CSVs.
+
+### 9.9 Resource targets and authorization limits
+
+- Representative fixture peak extra RSS target `<= 1 GiB`. Report actual process RSS; no unsupported performance claim.
+- Real 2.89 GB run is W3, not W2.
+- W2 authorization: implement importer, optional extra declaration, fixtures and tests only.
+- W3 authorization still required separately after time continuity and rights are no longer unknown.
+- Forbidden in #197: dependency install, market-data download, paid API, R2 upload, training, backtest, broker/credentials, merge, extra PRs, QD-002 contract changes, QD-003 revival, CI/root requirement changes.
+
+### 9.10 W1 completion record
+
+- Branch: `research/qd-197-ftmo-tick-import`
+- Design base: `94aa0700da0a3644097c42d74a9c3f92dabb2744`
+- Changed files in W1: `quantdata/workplans/FTMO_TICK_INGESTION.md`
+- Commands: bounded header/tail reads; `python -c "import pyarrow"` → `23.0.1`, Zstd available; no importer tests yet
+- Real data processed: no
+- Next: independent design review on the W1 head SHA
