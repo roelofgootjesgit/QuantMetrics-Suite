@@ -1,0 +1,6 @@
+﻿COMMAND: python quantlib\qlib\scripts\get_data.py qlib_data --target_dir C:\Users\Gebruiker\quantmetrics-suite-quantlib-001\quantlib\data\cn_data --region cn
+START: 2026-12-27T11:14:12.1921685+01:00
+FREE_GB_BEFORE: 50.18
+EXIT: 0
+END: 2026-12-27T11:15:33.5822668+01:00
+FREE_GB_AFTER: 49.67

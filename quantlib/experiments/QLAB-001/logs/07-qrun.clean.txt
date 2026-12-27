@@ -1,0 +1,357 @@
+﻿COMMAND: C:\Users\Gebruiker\quantmetrics-suite-quantlib-001\quantlib\.venv\Scripts\qrun.exe workflow_config_lightgbm_Alpha158.yaml --experiment_name QLAB-001 --uri_folder mlruns
+CWD: C:\Users\Gebruiker\quantmetrics-suite-quantlib-001\quantlib\experiments\QLAB-001
+START: 2026-12-27T11:16:11.7614224+01:00
+FREE_GB_BEFORE: 49.67
+qrun.exe : [11976:MainThread](2026-12-27 11:16:24,154) INFO - qlib.qrun - [run.py:78] - Render the template with the co
+ntext: {}
+At C:\Users\Gebruiker\AppData\Local\Temp\ps-script-6348c8bd-04be-4742-8b9c-d96542fd3622.ps1:679 char:1
++ & $qrun "workflow_config_lightgbm_Alpha158.yaml" --experiment_name QL ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([11976:MainThre...the context: {}:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[11976:MainThread](2026-12-27 11:16:24,186) INFO - qlib.Initialization - [config.py:473] - default_conf: client.
+[11976:MainThread](2026-12-27 11:16:24,232) INFO - qlib.Initialization - [__init__.py:82] - qlib successfully initializ
+ed based on client settings.
+[11976:MainThread](2026-12-27 11:16:24,232) INFO - qlib.Initialization - [__init__.py:84] - data_path={'__DEFAULT_FREQ'
+: WindowsPath('C:/Users/Gebruiker/quantmetrics-suite-quantlib-001/quantlib/data/cn_data')}
+C:\Users\Gebruiker\quantmetrics-suite-quantlib-001\quantlib\.venv\Lib\site-packages\mlflow\tracking\_tracking_service\u
+tils.py:184: FutureWarning: The filesystem tracking backend (e.g., './mlruns') is deprecated as of February 2026. Consi
+der transitioning to a database backend (e.g., 'sqlite:///mlflow.db') to take advantage of the latest MLflow features. 
+See https://mlflow.org/docs/latest/self-hosting/migrate-from-file-store for migration guidance.
+  return FileStore(store_uri, store_uri)
+[11976:MainThread](2026-12-27 11:16:24,291) WARNING - qlib.workflow - [expm.py:230] - No valid experiment found. Create
+ a new experiment with name QLAB-001.
+[11976:MainThread](2026-12-27 11:16:24,298) INFO - qlib.workflow - [exp.py:258] - Experiment 965082049735920965 starts 
+running ...
+[11976:MainThread](2026-12-27 11:16:26,947) INFO - qlib.workflow - [recorder.py:355] - Recorder 9b286b151f2741bda30da02
+ca4e71961 starts running under Experiment 965082049735920965 ...
+ModuleNotFoundError. CatBoostModel are skipped. (optional: maybe installing CatBoostModel can fix it.)
+ModuleNotFoundError. XGBModel is skipped(optional: maybe installing xgboost can fix it).
+ModuleNotFoundError.  PyTorch models are skipped (optional: maybe installing pytorch can fix it).
+[11976:MainThread](2026-12-27 11:22:29,732) INFO - qlib.timer - [log.py:127] - Time cost: 360.035s | Loading data Done
+[11976:MainThread](2026-12-27 11:22:32,196) INFO - qlib.timer - [log.py:127] - Time cost: 0.710s | DropnaLabel Done
+[11976:MainThread](2026-12-27 11:22:38,471) INFO - qlib.timer - [log.py:127] - Time cost: 6.259s | CSZScoreNorm Done
+[11976:MainThread](2026-12-27 11:22:38,541) INFO - qlib.timer - [log.py:127] - Time cost: 8.798s | fit & process data D
+one
+[11976:MainThread](2026-12-27 11:22:38,541) INFO - qlib.timer - [log.py:127] - Time cost: 368.844s | Init data Done
+Training until validation scores don't improve for 50 rounds
+[20]	train's l2: 0.981377	valid's l2: 0.993566
+[40]	train's l2: 0.973811	valid's l2: 0.993977
+[60]	train's l2: 0.967152	valid's l2: 0.994648
+Early stopping, best iteration is:
+[18]	train's l2: 0.982182	valid's l2: 0.993497
+[11976:MainThread](2026-12-27 11:23:06,543) INFO - qlib.fill_placeholder - [__init__.py:857] - <PRED> lookes like a pla
+ceholder, but it can't match to any given values
+Gym has been unmaintained since 2022 and does not support NumPy 2.0 amongst other critical functionality.
+Please upgrade to Gymnasium, the maintained drop-in replacement of Gym, or contact the authors of your software and req
+uest that they upgrade.
+Users of this version of Gym should be able to simply replace 'import gym' with 'import gymnasium as gym' in the vast m
+ajority of cases.
+See the migration guide at https://gymnasium.farama.org/introduction/migration_guide/ for additional information.
+[11976:MainThread](2026-12-27 11:23:09,791) INFO - qlib.workflow - [record_temp.py:204] - Signal record 'pred.pkl' has 
+been saved as the artifact of the Experiment 965082049735920965
+'The following are prediction results of the LGBModel model.'
+                          score
+datetime   instrument          
+2017-01-03 SH600000   -0.027139
+           SH600008    0.007009
+           SH600009    0.009770
+           SH600010    0.012275
+           SH600015   -0.112909
+
+Downloading artifacts:   0%|          | 0/1 [00:00<?, ?it/s]
+Downloading artifacts:   0%|          | 0/1 [00:00<?, ?it/s]
+
+Downloading artifacts:   0%|          | 0/1 [00:00<?, ?it/s]
+Downloading artifacts: 100%|%%%%%%%%%%| 1/1 [00:00<00:00, 181.56it/s]
+Downloading artifacts: 100%|%%%%%%%%%%| 1/1 [00:00<00:00, 159.36it/s]
+
+Downloading artifacts:   0%|          | 0/1 [00:00<?, ?it/s]
+Downloading artifacts:   0%|          | 0/1 [00:00<?, ?it/s]
+
+Downloading artifacts:   0%|          | 0/1 [00:00<?, ?it/s]
+Downloading artifacts: 100%|%%%%%%%%%%| 1/1 [00:00<00:00, 199.93it/s]
+Downloading artifacts: 100%|%%%%%%%%%%| 1/1 [00:00<00:00, 199.93it/s]
+{'IC': np.float64(0.04680587323833807),
+ 'ICIR': np.float64(0.3815683918932705),
+ 'Rank IC': np.float64(0.049049290457489736),
+ 'Rank ICIR': np.float64(0.406748756941287)}
+
+Downloading artifacts:   0%|          | 0/1 [00:00<?, ?it/s]
+Downloading artifacts:   0%|          | 0/1 [00:00<?, ?it/s]
+
+Downloading artifacts:   0%|          | 0/1 [00:00<?, ?it/s]
+Downloading artifacts: 100%|%%%%%%%%%%| 1/1 [00:00<00:00, 332.91it/s]
+Downloading artifacts: 100%|%%%%%%%%%%| 1/1 [00:00<00:00, 249.63it/s]
+[11976:MainThread](2026-12-27 11:23:12,178) INFO - qlib.backtest caller - [__init__.py:93] - Create new exchange
+[11976:MainThread](2026-12-27 11:25:28,406) WARNING - qlib.online operator - [exchange.py:219] - $close field data cont
+ains nan.
+[11976:MainThread](2026-12-27 11:25:28,406) WARNING - qlib.online operator - [exchange.py:219] - $close field data cont
+ains nan.
+[11976:MainThread](2026-12-27 11:25:28,406) WARNING - qlib.online operator - [exchange.py:226] - factor.day.bin file no
+t exists or factor contains `nan`. Order using adjusted_price.
+[11976:MainThread](2026-12-27 11:25:28,406) WARNING - qlib.online operator - [exchange.py:228] - trade unit 100 is not 
+supported in adjusted_price mode.
+[11976:MainThread](2026-12-27 11:26:05,606) WARNING - qlib.data - [data.py:667] - load calendar error: freq=day, future
+=True; return current calendar!
+[11976:MainThread](2026-12-27 11:26:05,616) WARNING - qlib.data - [data.py:670] - You can get future calendar by referr
+ing to the following document: https://github.com/microsoft/qlib/blob/main/scripts/data_collector/contrib/README.md
+[11976:MainThread](2026-12-27 11:26:05,632) WARNING - qlib.BaseExecutor - [executor.py:121] - `common_infra` is not set
+ for <qlib.backtest.executor.SimulatorExecutor object at 0x0000025BB6D72C90>
+
+backtest loop:   0%|          | 0/871 [00:00<?, ?it/s]C:\Users\Gebruiker\quantmetrics-suite-quantlib-001\quantlib\qlib\
+qlib\utils\index_data.py:492: RuntimeWarning: Mean of empty slice
+  return np.nanmean(self.data)
+
+backtest loop:   0%|          | 4/871 [00:00<00:27, 31.52it/s]
+backtest loop:   1%|          | 9/871 [00:00<00:25, 33.73it/s]
+backtest loop:   1%|%         | 13/871 [00:00<00:25, 34.22it/s]
+backtest loop:   2%|%         | 17/871 [00:00<00:31, 26.73it/s]
+backtest loop:   2%|%         | 20/871 [00:00<00:40, 21.25it/s]
+backtest loop:   3%|%         | 24/871 [00:01<00:40, 20.79it/s]
+backtest loop:   3%|%         | 27/871 [00:01<00:39, 21.22it/s]
+backtest loop:   3%|%         | 30/871 [00:01<00:44, 18.89it/s]
+backtest loop:   4%|%         | 34/871 [00:01<00:38, 21.69it/s]
+backtest loop:   4%|%         | 39/871 [00:01<00:33, 24.48it/s]
+backtest loop:   5%|%         | 44/871 [00:01<00:29, 27.83it/s]
+backtest loop:   6%|%         | 49/871 [00:01<00:26, 30.48it/s]
+backtest loop:   6%|%         | 54/871 [00:02<00:26, 31.34it/s]
+backtest loop:   7%|%         | 59/871 [00:02<00:25, 31.94it/s]
+backtest loop:   7%|%         | 63/871 [00:02<00:24, 32.38it/s]
+backtest loop:   8%|%         | 67/871 [00:02<00:24, 33.03it/s]
+backtest loop:   8%|%         | 72/871 [00:02<00:24, 33.12it/s]
+backtest loop:   9%|%         | 77/871 [00:02<00:23, 34.40it/s]
+backtest loop:   9%|%         | 81/871 [00:02<00:23, 33.35it/s]
+backtest loop:  10%|%         | 86/871 [00:02<00:22, 34.32it/s]
+backtest loop:  10%|%         | 91/871 [00:03<00:22, 35.25it/s]
+backtest loop:  11%|%         | 96/871 [00:03<00:23, 33.46it/s]
+backtest loop:  11%|%%        | 100/871 [00:03<00:22, 34.62it/s]
+backtest loop:  12%|%%        | 105/871 [00:03<00:21, 35.78it/s]
+backtest loop:  13%|%%        | 109/871 [00:03<00:22, 33.74it/s]
+backtest loop:  13%|%%        | 114/871 [00:03<00:21, 35.16it/s]
+backtest loop:  14%|%%        | 119/871 [00:03<00:20, 35.86it/s]
+backtest loop:  14%|%%        | 124/871 [00:04<00:20, 36.34it/s]
+backtest loop:  15%|%%        | 129/871 [00:04<00:20, 35.39it/s]
+backtest loop:  15%|%%        | 134/871 [00:04<00:21, 34.57it/s]
+backtest loop:  16%|%%        | 139/871 [00:04<00:20, 35.53it/s]
+backtest loop:  17%|%%        | 144/871 [00:04<00:20, 34.83it/s]
+backtest loop:  17%|%%        | 149/871 [00:04<00:20, 35.59it/s]
+backtest loop:  18%|%%        | 153/871 [00:04<00:19, 36.62it/s]
+backtest loop:  18%|%%        | 157/871 [00:05<00:23, 30.98it/s]
+backtest loop:  18%|%%        | 161/871 [00:05<00:24, 29.54it/s]
+backtest loop:  19%|%%        | 165/871 [00:05<00:24, 28.76it/s]
+backtest loop:  19%|%%        | 169/871 [00:05<00:24, 28.85it/s]
+backtest loop:  20%|%%        | 174/871 [00:05<00:22, 31.57it/s]
+backtest loop:  20%|%%        | 178/871 [00:05<00:20, 33.54it/s]
+backtest loop:  21%|%%        | 182/871 [00:05<00:20, 33.42it/s]
+backtest loop:  21%|%%%       | 187/871 [00:05<00:18, 36.46it/s]
+backtest loop:  22%|%%%       | 191/871 [00:06<00:18, 35.82it/s]
+backtest loop:  22%|%%%       | 195/871 [00:06<00:20, 33.28it/s]
+backtest loop:  23%|%%%       | 199/871 [00:06<00:19, 34.22it/s]
+backtest loop:  23%|%%%       | 204/871 [00:06<00:19, 33.92it/s]
+backtest loop:  24%|%%%       | 209/871 [00:06<00:18, 35.00it/s]
+backtest loop:  25%|%%%       | 214/871 [00:06<00:19, 34.45it/s]
+backtest loop:  25%|%%%       | 219/871 [00:06<00:18, 35.03it/s]
+backtest loop:  26%|%%%       | 224/871 [00:07<00:18, 34.77it/s]
+backtest loop:  26%|%%%       | 229/871 [00:07<00:19, 32.98it/s]
+backtest loop:  27%|%%%       | 234/871 [00:07<00:19, 33.26it/s]
+backtest loop:  27%|%%%       | 239/871 [00:07<00:18, 34.41it/s]
+backtest loop:  28%|%%%       | 244/871 [00:07<00:18, 34.09it/s]
+backtest loop:  28%|%%%       | 248/871 [00:07<00:18, 33.84it/s]
+backtest loop:  29%|%%%       | 253/871 [00:07<00:18, 33.96it/s]
+backtest loop:  30%|%%%       | 258/871 [00:08<00:17, 35.54it/s]
+backtest loop:  30%|%%%       | 263/871 [00:08<00:16, 36.86it/s]
+backtest loop:  31%|%%%       | 268/871 [00:08<00:17, 35.41it/s]
+backtest loop:  31%|%%%%      | 273/871 [00:08<00:16, 36.33it/s]
+backtest loop:  32%|%%%%      | 277/871 [00:08<00:15, 37.19it/s]
+backtest loop:  32%|%%%%      | 281/871 [00:08<00:16, 36.36it/s]
+backtest loop:  33%|%%%%      | 285/871 [00:08<00:16, 35.76it/s]
+backtest loop:  33%|%%%%      | 289/871 [00:08<00:16, 35.32it/s]
+backtest loop:  34%|%%%%      | 293/871 [00:09<00:17, 32.86it/s]
+backtest loop:  34%|%%%%      | 298/871 [00:09<00:17, 33.38it/s]
+backtest loop:  35%|%%%%      | 303/871 [00:09<00:16, 33.63it/s]
+backtest loop:  35%|%%%%      | 307/871 [00:09<00:16, 33.69it/s]
+backtest loop:  36%|%%%%      | 311/871 [00:09<00:16, 34.01it/s]
+backtest loop:  36%|%%%%      | 316/871 [00:09<00:15, 35.09it/s]
+backtest loop:  37%|%%%%      | 321/871 [00:09<00:15, 34.47it/s]
+backtest loop:  37%|%%%%      | 325/871 [00:09<00:15, 34.44it/s]
+backtest loop:  38%|%%%%      | 329/871 [00:10<00:17, 31.84it/s]
+backtest loop:  38%|%%%%      | 334/871 [00:10<00:16, 33.53it/s]
+backtest loop:  39%|%%%%      | 338/871 [00:10<00:15, 35.08it/s]
+backtest loop:  39%|%%%%      | 342/871 [00:10<00:15, 33.47it/s]
+backtest loop:  40%|%%%%      | 346/871 [00:10<00:16, 31.18it/s]
+backtest loop:  40%|%%%%      | 350/871 [00:10<00:16, 31.10it/s]
+backtest loop:  41%|%%%%      | 354/871 [00:10<00:15, 32.95it/s]
+backtest loop:  41%|%%%%      | 358/871 [00:10<00:15, 33.32it/s]
+backtest loop:  42%|%%%%%     | 363/871 [00:11<00:15, 32.08it/s]
+backtest loop:  42%|%%%%%     | 368/871 [00:11<00:16, 31.22it/s]
+backtest loop:  43%|%%%%%     | 373/871 [00:11<00:15, 32.00it/s]
+backtest loop:  43%|%%%%%     | 378/871 [00:11<00:15, 32.76it/s]
+backtest loop:  44%|%%%%%     | 383/871 [00:11<00:14, 33.88it/s]
+backtest loop:  45%|%%%%%     | 388/871 [00:11<00:13, 34.72it/s]
+backtest loop:  45%|%%%%%     | 393/871 [00:12<00:13, 34.25it/s]
+backtest loop:  46%|%%%%%     | 398/871 [00:12<00:13, 35.05it/s]
+backtest loop:  46%|%%%%%     | 403/871 [00:12<00:13, 35.72it/s]
+backtest loop:  47%|%%%%%     | 408/871 [00:12<00:12, 36.42it/s]
+backtest loop:  47%|%%%%%     | 412/871 [00:12<00:14, 32.60it/s]
+backtest loop:  48%|%%%%%     | 416/871 [00:12<00:14, 30.43it/s]
+backtest loop:  48%|%%%%%     | 420/871 [00:12<00:13, 32.46it/s]
+backtest loop:  49%|%%%%%     | 425/871 [00:12<00:13, 33.98it/s]
+backtest loop:  49%|%%%%%     | 429/871 [00:13<00:12, 34.05it/s]
+backtest loop:  50%|%%%%%     | 433/871 [00:13<00:13, 31.91it/s]
+backtest loop:  50%|%%%%%     | 437/871 [00:13<00:13, 33.02it/s]
+backtest loop:  51%|%%%%%     | 442/871 [00:13<00:12, 33.56it/s]
+backtest loop:  51%|%%%%%%    | 447/871 [00:13<00:12, 33.49it/s]
+backtest loop:  52%|%%%%%%    | 452/871 [00:13<00:12, 33.98it/s]
+backtest loop:  52%|%%%%%%    | 457/871 [00:13<00:12, 34.43it/s]
+backtest loop:  53%|%%%%%%    | 461/871 [00:14<00:11, 35.70it/s]
+backtest loop:  53%|%%%%%%    | 465/871 [00:14<00:11, 33.96it/s]
+backtest loop:  54%|%%%%%%    | 469/871 [00:14<00:13, 29.37it/s]
+backtest loop:  54%|%%%%%%    | 473/871 [00:14<00:12, 30.62it/s]
+backtest loop:  55%|%%%%%%    | 477/871 [00:14<00:13, 29.33it/s]
+backtest loop:  55%|%%%%%%    | 482/871 [00:14<00:13, 29.56it/s]
+backtest loop:  56%|%%%%%%    | 486/871 [00:14<00:12, 31.89it/s]
+backtest loop:  56%|%%%%%%    | 490/871 [00:15<00:13, 29.15it/s]
+backtest loop:  57%|%%%%%%    | 495/871 [00:15<00:12, 30.65it/s]
+backtest loop:  57%|%%%%%%    | 499/871 [00:15<00:11, 32.68it/s]
+backtest loop:  58%|%%%%%%    | 503/871 [00:15<00:11, 31.71it/s]
+backtest loop:  58%|%%%%%%    | 507/871 [00:15<00:11, 31.17it/s]
+backtest loop:  59%|%%%%%%    | 511/871 [00:15<00:11, 30.84it/s]
+backtest loop:  59%|%%%%%%    | 515/871 [00:15<00:11, 31.77it/s]
+backtest loop:  60%|%%%%%%    | 519/871 [00:15<00:10, 33.82it/s]
+backtest loop:  60%|%%%%%%    | 523/871 [00:16<00:10, 32.58it/s]
+backtest loop:  61%|%%%%%%    | 527/871 [00:16<00:11, 31.04it/s]
+backtest loop:  61%|%%%%%%    | 531/871 [00:16<00:15, 22.51it/s]
+backtest loop:  61%|%%%%%%%   | 534/871 [00:16<00:14, 23.55it/s]
+backtest loop:  62%|%%%%%%%   | 537/871 [00:16<00:14, 23.15it/s]
+backtest loop:  62%|%%%%%%%   | 540/871 [00:16<00:14, 22.75it/s]
+backtest loop:  62%|%%%%%%%   | 544/871 [00:16<00:13, 25.13it/s]
+backtest loop:  63%|%%%%%%%   | 547/871 [00:17<00:13, 24.68it/s]
+backtest loop:  63%|%%%%%%%   | 550/871 [00:17<00:13, 23.33it/s]
+backtest loop:  63%|%%%%%%%   | 553/871 [00:17<00:12, 24.67it/s]
+backtest loop:  64%|%%%%%%%   | 556/871 [00:17<00:12, 25.36it/s]
+backtest loop:  64%|%%%%%%%   | 560/871 [00:17<00:10, 28.38it/s]
+backtest loop:  65%|%%%%%%%   | 564/871 [00:17<00:10, 29.39it/s]C:\Users\Gebruiker\quantmetrics-suite-quantlib-001\quan
+tlib\qlib\qlib\utils\index_data.py:492: RuntimeWarning: Mean of empty slice
+  return np.nanmean(self.data)
+C:\Users\Gebruiker\quantmetrics-suite-quantlib-001\quantlib\qlib\qlib\utils\index_data.py:492: RuntimeWarning: Mean of 
+empty slice
+  return np.nanmean(self.data)
+
+backtest loop:  65%|%%%%%%%   | 569/871 [00:17<00:08, 34.71it/s]
+backtest loop:  66%|%%%%%%%   | 573/871 [00:17<00:08, 34.31it/s]
+backtest loop:  66%|%%%%%%%   | 577/871 [00:18<00:08, 34.65it/s]
+backtest loop:  67%|%%%%%%%   | 581/871 [00:18<00:08, 33.26it/s]
+backtest loop:  67%|%%%%%%%   | 586/871 [00:18<00:08, 34.24it/s]
+backtest loop:  68%|%%%%%%%   | 590/871 [00:18<00:08, 33.06it/s]
+backtest loop:  68%|%%%%%%%   | 595/871 [00:18<00:08, 34.37it/s]
+backtest loop:  69%|%%%%%%%   | 600/871 [00:18<00:07, 34.21it/s]
+backtest loop:  69%|%%%%%%%   | 605/871 [00:18<00:07, 34.45it/s]
+backtest loop:  70%|%%%%%%%   | 610/871 [00:19<00:07, 34.69it/s]
+backtest loop:  70%|%%%%%%%   | 614/871 [00:19<00:07, 33.01it/s]
+backtest loop:  71%|%%%%%%%   | 618/871 [00:19<00:10, 24.52it/s]
+backtest loop:  71%|%%%%%%%%  | 621/871 [00:19<00:10, 23.86it/s]
+backtest loop:  72%|%%%%%%%%  | 624/871 [00:19<00:10, 23.41it/s]
+backtest loop:  72%|%%%%%%%%  | 627/871 [00:20<00:23, 10.35it/s]
+backtest loop:  72%|%%%%%%%%  | 630/871 [00:20<00:20, 11.61it/s]
+backtest loop:  73%|%%%%%%%%  | 634/871 [00:20<00:15, 15.18it/s]
+backtest loop:  73%|%%%%%%%%  | 637/871 [00:20<00:13, 17.06it/s]
+backtest loop:  73%|%%%%%%%%  | 640/871 [00:20<00:12, 18.79it/s]
+backtest loop:  74%|%%%%%%%%  | 645/871 [00:21<00:09, 22.65it/s]
+backtest loop:  75%|%%%%%%%%  | 650/871 [00:21<00:11, 18.46it/s]
+backtest loop:  75%|%%%%%%%%  | 653/871 [00:21<00:16, 13.03it/s]
+backtest loop:  75%|%%%%%%%%  | 655/871 [00:22<00:20, 10.63it/s]
+backtest loop:  75%|%%%%%%%%  | 657/871 [00:22<00:18, 11.51it/s]
+backtest loop:  76%|%%%%%%%%  | 659/871 [00:22<00:20, 10.18it/s]
+backtest loop:  76%|%%%%%%%%  | 661/871 [00:22<00:18, 11.28it/s]
+backtest loop:  76%|%%%%%%%%  | 663/871 [00:22<00:18, 11.20it/s]
+backtest loop:  76%|%%%%%%%%  | 665/871 [00:23<00:17, 11.61it/s]
+backtest loop:  77%|%%%%%%%%  | 668/871 [00:23<00:14, 14.19it/s]
+backtest loop:  77%|%%%%%%%%  | 670/871 [00:23<00:15, 13.11it/s]
+backtest loop:  77%|%%%%%%%%  | 674/871 [00:23<00:14, 13.74it/s]
+backtest loop:  78%|%%%%%%%%  | 677/871 [00:23<00:11, 16.39it/s]
+backtest loop:  78%|%%%%%%%%  | 679/871 [00:23<00:11, 16.98it/s]
+backtest loop:  79%|%%%%%%%%  | 684/871 [00:24<00:08, 20.79it/s]
+backtest loop:  79%|%%%%%%%%  | 689/871 [00:24<00:07, 23.13it/s]
+backtest loop:  80%|%%%%%%%%  | 693/871 [00:24<00:06, 26.54it/s]
+backtest loop:  80%|%%%%%%%%  | 696/871 [00:24<00:06, 25.38it/s]
+backtest loop:  80%|%%%%%%%%  | 699/871 [00:24<00:07, 24.50it/s]
+backtest loop:  81%|%%%%%%%%  | 703/871 [00:24<00:06, 26.49it/s]
+backtest loop:  81%|%%%%%%%%  | 706/871 [00:24<00:06, 25.91it/s]
+backtest loop:  81%|%%%%%%%%% | 709/871 [00:24<00:06, 26.71it/s]
+backtest loop:  82%|%%%%%%%%% | 713/871 [00:25<00:05, 29.98it/s]
+backtest loop:  82%|%%%%%%%%% | 717/871 [00:25<00:05, 29.06it/s]
+backtest loop:  83%|%%%%%%%%% | 720/871 [00:25<00:05, 28.29it/s]
+backtest loop:  83%|%%%%%%%%% | 724/871 [00:25<00:05, 27.54it/s]
+backtest loop:  84%|%%%%%%%%% | 728/871 [00:25<00:04, 29.48it/s]
+backtest loop:  84%|%%%%%%%%% | 731/871 [00:25<00:05, 24.21it/s]
+backtest loop:  84%|%%%%%%%%% | 734/871 [00:25<00:05, 24.24it/s]
+backtest loop:  85%|%%%%%%%%% | 738/871 [00:26<00:05, 25.70it/s]
+backtest loop:  85%|%%%%%%%%% | 743/871 [00:26<00:04, 28.08it/s]
+backtest loop:  86%|%%%%%%%%% | 747/871 [00:26<00:04, 28.48it/s]
+backtest loop:  86%|%%%%%%%%% | 751/871 [00:26<00:03, 30.59it/s]
+backtest loop:  87%|%%%%%%%%% | 755/871 [00:26<00:03, 31.05it/s]
+backtest loop:  87%|%%%%%%%%% | 759/871 [00:26<00:03, 30.38it/s]
+backtest loop:  88%|%%%%%%%%% | 763/871 [00:26<00:03, 31.92it/s]
+backtest loop:  88%|%%%%%%%%% | 767/871 [00:26<00:03, 31.22it/s]
+backtest loop:  89%|%%%%%%%%% | 772/871 [00:27<00:03, 32.41it/s]
+backtest loop:  89%|%%%%%%%%% | 777/871 [00:27<00:02, 33.13it/s]
+backtest loop:  90%|%%%%%%%%% | 782/871 [00:27<00:02, 33.38it/s]
+backtest loop:  90%|%%%%%%%%% | 787/871 [00:27<00:02, 33.47it/s]
+backtest loop:  91%|%%%%%%%%% | 792/871 [00:27<00:02, 34.56it/s]
+backtest loop:  91%|%%%%%%%%%%| 796/871 [00:27<00:02, 34.57it/s]
+backtest loop:  92%|%%%%%%%%%%| 801/871 [00:27<00:02, 34.16it/s]
+backtest loop:  93%|%%%%%%%%%%| 806/871 [00:28<00:01, 35.12it/s]
+backtest loop:  93%|%%%%%%%%%%| 810/871 [00:28<00:01, 33.03it/s]
+backtest loop:  93%|%%%%%%%%%%| 814/871 [00:28<00:01, 32.59it/s]
+backtest loop:  94%|%%%%%%%%%%| 818/871 [00:28<00:01, 33.17it/s]
+backtest loop:  94%|%%%%%%%%%%| 823/871 [00:28<00:01, 33.74it/s]
+backtest loop:  95%|%%%%%%%%%%| 828/871 [00:28<00:01, 35.56it/s]
+backtest loop:  96%|%%%%%%%%%%| 833/871 [00:28<00:01, 34.94it/s]
+backtest loop:  96%|%%%%%%%%%%| 838/871 [00:29<00:00, 35.31it/s]
+backtest loop:  97%|%%%%%%%%%%| 843/871 [00:29<00:00, 36.25it/s]
+backtest loop:  97%|%%%%%%%%%%| 847/871 [00:29<00:00, 35.57it/s]
+backtest loop:  98%|%%%%%%%%%%| 851/871 [00:29<00:00, 35.13it/s]
+backtest loop:  98%|%%%%%%%%%%| 856/871 [00:29<00:00, 34.75it/s]
+backtest loop:  99%|%%%%%%%%%%| 860/871 [00:29<00:00, 29.19it/s]
+backtest loop:  99%|%%%%%%%%%%| 864/871 [00:29<00:00, 26.98it/s]
+backtest loop: 100%|%%%%%%%%%%| 867/871 [00:30<00:00, 22.04it/s]
+backtest loop: 100%|%%%%%%%%%%| 870/871 [00:30<00:00, 12.81it/s]
+backtest loop: 100%|%%%%%%%%%%| 871/871 [00:30<00:00, 28.14it/s]
+[11976:MainThread](2026-12-27 11:26:36,809) INFO - qlib.workflow - [record_temp.py:527] - Portfolio analysis record 'po
+rt_analysis_1day.pkl' has been saved as the artifact of the Experiment 965082049735920965
+'The following are analysis results of benchmark return(1day).'
+                       risk
+mean               0.000477
+std                0.012295
+annualized_return  0.113561
+information_ratio  0.598699
+max_drawdown      -0.370479
+'The following are analysis results of the excess return without cost(1day).'
+                       risk
+mean               0.000530
+std                0.005718
+annualized_return  0.126029
+information_ratio  1.428574
+max_drawdown      -0.072310
+'The following are analysis results of the excess return with cost(1day).'
+                       risk
+mean               0.000339
+std                0.005717
+annualized_return  0.080654
+information_ratio  0.914486
+max_drawdown      -0.086083
+[11976:MainThread](2026-12-27 11:26:36,850) INFO - qlib.workflow - [record_temp.py:552] - Indicator analysis record 'in
+dicator_analysis_1day.pkl' has been saved as the artifact of the Experiment 965082049735920965
+'The following are analysis results of indicators(1day).'
+     value
+ffr    1.0
+pa     0.0
+pos    0.0
+[11976:MainThread](2026-12-27 11:26:39,155) INFO - qlib.timer - [log.py:127] - Time cost: 0.001s | waiting `async_log` 
+Done
+EXIT: 0
+ELAPSED_SEC: 630.4
+END: 2026-12-27T11:26:42.6927932+01:00
+FREE_GB_AFTER: 45.37
