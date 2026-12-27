@@ -1,3 +1,10 @@
+LABEL: FAILED FIRST INSTALL ATTEMPT
+DATE: 2026-12-27
+STATUS: failed
+EXIT: 1
+REASON: Microsoft Visual C++ 14.0 or greater was required. The compiler was not yet installed.
+NOTE: This log is retained as historical evidence of the failed first Qlib install. The later successful install is logs/05-qlib-install.txt.
+
 COMMAND: .\quantlib\.venv\Scripts\python.exe -m pip install -e .\quantlib\qlib
 
 START: 2026-12-27T10:50:11.8536575+01:00
