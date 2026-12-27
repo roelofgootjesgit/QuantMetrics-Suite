@@ -80,15 +80,10 @@ class Qlab004QlibSmokeTests(unittest.TestCase):
             "from pathlib import Path\n"
             f"sys.path.insert(0, r'{QUANTLIB}')\n"
             "from qlab004.generate import write_bars\n"
-            "from qlab004.bars import load_bars\n"
-            "from qlab004.features import build_development_samples, build_holdout_samples\n"
             "from qlab004.run_baseline import training_only_fit_probe\n"
             "path = Path(tempfile.mkdtemp()) / 'bars.csv'\n"
             "write_bars(path)\n"
-            "series = load_bars(path, price_basis='BID', timestamp_label='close')\n"
-            "dev = build_development_samples(series).samples\n"
-            "holdout = build_holdout_samples(series).samples\n"
-            "print(json.dumps(training_only_fit_probe(dev, holdout)))\n"
+            "print(json.dumps(training_only_fit_probe(path)))\n"
         )
         completed = subprocess.run(
             [sys.executable, "-c", script],
@@ -98,7 +93,8 @@ class Qlab004QlibSmokeTests(unittest.TestCase):
         )
         result = json.loads(completed.stdout.strip().splitlines()[-1])
         self.assertTrue(result["holdout_excluded_from_fit_samples"])
-        self.assertTrue(result["holdout_perturbation_unchanged"])
+        self.assertTrue(result["holdout_bar_perturbation_samples_unchanged"])
+        self.assertTrue(result["holdout_bar_perturbation_model_unchanged"])
         self.assertTrue(result["train_label_perturbation_changed"])
 
 

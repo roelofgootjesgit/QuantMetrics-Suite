@@ -88,15 +88,24 @@ class Qlab004BaselineTests(unittest.TestCase):
             series = _load_fixture(Path(tmp) / "bars.csv")
             self.assertIn(MISSING_CLOSE, series.missing_closes_utc)
             fold1 = build_fold_samples(series, 1)
+            fold3 = build_fold_samples(series, 3)
             development = build_development_samples(series)
             holdout = build_holdout_samples(series)
             fold_closes = {sample.close_utc for sample in fold1.samples}
             self.assertNotIn(MISSING_CLOSE, fold_closes)
             self.assertNotIn(MISSING_CLOSE - timedelta(minutes=15), fold_closes)
             self.assertTrue(all(sample.close_utc < HOLDOUT_START for sample in development.samples))
+            self.assertTrue(
+                all(sample.close_utc + timedelta(minutes=15) < HOLDOUT_START for sample in development.samples)
+            )
             self.assertTrue(all(sample.split == "train" for sample in development.samples))
+            self.assertTrue(
+                all(sample.close_utc + timedelta(minutes=15) < HOLDOUT_START for sample in fold3.samples)
+            )
             self.assertTrue(all(sample.close_utc >= HOLDOUT_START for sample in holdout.samples))
             self.assertTrue(all(sample.split == "holdout" for sample in holdout.samples))
+            self.assertGreater(development.dropped["purge"], 0)
+            self.assertGreater(development.dropped["holdout_excluded"], 0)
             train_end = datetime(2024, 1, 2, 16, 5, tzinfo=timezone.utc)
             for sample in fold1.samples:
                 if sample.split == "train":
@@ -143,6 +152,34 @@ class Qlab004BaselineTests(unittest.TestCase):
             for close, features in base_samples.items():
                 if close < cutoff:
                     self.assertEqual(features, pert_samples[close])
+
+    def test_holdout_bar_perturbation_leaves_development_and_folds_unchanged(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base_path = root / "base.csv"
+            series = _load_fixture(base_path)
+            base_development = build_development_samples(series).samples
+            base_folds = {fold_id: build_fold_samples(series, fold_id).samples for fold_id in (1, 2, 3)}
+            lines = base_path.read_text(encoding="utf-8").splitlines()
+            perturbed = [lines[0]]
+            changed = 0
+            for line in lines[1:]:
+                stamp_text, open_, high, low, close, volume = line.split(",")
+                stamp = datetime.fromisoformat(stamp_text.replace("Z", "+00:00"))
+                if stamp >= HOLDOUT_START:
+                    open_ = format(float(open_) + 1.0, ".2f")
+                    high = format(float(high) + 1.0, ".2f")
+                    low = format(float(low) + 1.0, ".2f")
+                    close = format(float(close) + 1.0, ".2f")
+                    changed += 1
+                perturbed.append(f"{stamp_text},{open_},{high},{low},{close},{volume}")
+            self.assertGreater(changed, 0)
+            pert_path = root / "pert.csv"
+            pert_path.write_text("\n".join(perturbed) + "\n", encoding="utf-8")
+            pert_series = load_bars(pert_path, price_basis="BID", timestamp_label="close")
+            self.assertEqual(build_development_samples(pert_series).samples, base_development)
+            for fold_id in (1, 2, 3):
+                self.assertEqual(build_fold_samples(pert_series, fold_id).samples, base_folds[fold_id])
 
     def test_null_and_momentum_use_aligned_rows(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

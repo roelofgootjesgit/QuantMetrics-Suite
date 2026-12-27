@@ -7,6 +7,7 @@ import hashlib
 import json
 import sys
 from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 
 QUANTLIB = Path(__file__).resolve().parents[1]
@@ -16,6 +17,8 @@ if str(QUANTLIB) not in sys.path:
 from qlab004.bars import load_bars
 from qlab004.features import (
     FEATURE_NAMES,
+    HOLDOUT_START,
+    LABEL_HORIZON,
     Sample,
     build_development_samples,
     build_fold_samples,
@@ -128,29 +131,58 @@ def fit_model_string(samples: tuple[Sample, ...]) -> str:
     return model.model.model_to_string()
 
 
-def training_only_fit_probe(dev_samples: tuple[Sample, ...], holdout_samples: tuple[Sample, ...]) -> dict[str, bool]:
+def _perturb_holdout_bars(source: Path, target: Path) -> None:
+    lines = source.read_text(encoding="utf-8").splitlines()
+    out = [lines[0]]
+    changed = 0
+    for line in lines[1:]:
+        stamp_text, open_, high, low, close, volume = line.split(",")
+        close_utc = datetime.fromisoformat(stamp_text.replace("Z", "+00:00"))
+        if close_utc >= HOLDOUT_START:
+            open_ = format(float(open_) + 1.0, ".2f")
+            high = format(float(high) + 1.0, ".2f")
+            low = format(float(low) + 1.0, ".2f")
+            close = format(float(close) + 1.0, ".2f")
+            changed += 1
+        out.append(f"{stamp_text},{open_},{high},{low},{close},{volume}")
+    if changed == 0:
+        raise RuntimeError("holdout perturbation did not change any bar")
+    target.write_text("\n".join(out) + "\n", encoding="utf-8")
+
+
+def training_only_fit_probe(bars_path: Path) -> dict[str, bool]:
     qlib, _LGBModel, _build_dataset = _import_qlib()
     _init_qlib(qlib)
-    baseline = fit_model_string(dev_samples)
-    holdout_closes = {sample.close_utc for sample in holdout_samples}
-    perturbed_holdout = tuple(
-        replace(
-            sample,
-            features=tuple(value + 1.0 for value in sample.features),
-            label=sample.label + 1.0,
-        )
-        for sample in holdout_samples
+    config = _load_config()
+    series = load_bars(
+        bars_path,
+        price_basis=config["price_basis"],
+        timestamp_label=config["timestamp_label"],
     )
-    train_perturbed = tuple(
-        replace(sample, label=sample.label + 1.0) for sample in dev_samples
+    development = build_development_samples(series)
+    fold_samples = {fold_id: build_fold_samples(series, fold_id).samples for fold_id in (1, 2, 3)}
+    baseline = fit_model_string(development.samples)
+
+    perturbed_path = bars_path.with_name("perturbed_holdout.csv")
+    _perturb_holdout_bars(bars_path, perturbed_path)
+    perturbed = load_bars(
+        perturbed_path,
+        price_basis=config["price_basis"],
+        timestamp_label=config["timestamp_label"],
     )
+    perturbed_development = build_development_samples(perturbed)
+    folds_unchanged = all(
+        build_fold_samples(perturbed, fold_id).samples == fold_samples[fold_id] for fold_id in (1, 2, 3)
+    )
+    train_perturbed = tuple(replace(sample, label=sample.label + 1.0) for sample in development.samples)
     return {
         "holdout_excluded_from_fit_samples": all(
-            sample.split == "train" and sample.close_utc not in holdout_closes
-            for sample in dev_samples
+            sample.split == "train" and sample.close_utc + LABEL_HORIZON < HOLDOUT_START
+            for sample in development.samples
         ),
-        "holdout_perturbation_unchanged": perturbed_holdout != holdout_samples
-        and fit_model_string(dev_samples) == baseline,
+        "holdout_bar_perturbation_samples_unchanged": perturbed_development.samples == development.samples
+        and folds_unchanged,
+        "holdout_bar_perturbation_model_unchanged": fit_model_string(perturbed_development.samples) == baseline,
         "train_label_perturbation_changed": fit_model_string(train_perturbed) != baseline,
     }
 
@@ -189,6 +221,7 @@ def run(output_dir: Path | None = None) -> dict:
     prediction_rows: list[tuple] = []
     fold_metrics: dict[str, dict] = {}
     fold_kept: dict[str, dict] = {}
+    fold_dropped: dict[str, dict] = {}
     for fold_id in (1, 2, 3):
         built = build_fold_samples(series, fold_id)
         if built.kept["train"] < MIN_KEPT or built.kept["valid"] < MIN_KEPT:
@@ -200,6 +233,7 @@ def run(output_dir: Path | None = None) -> dict:
         lgb_scores = _predict_scores(model, dataset, valid_samples, "valid")
         fold_metrics[str(fold_id)] = _score_split(valid_samples, lgb_scores)
         fold_kept[str(fold_id)] = built.kept
+        fold_dropped[str(fold_id)] = built.dropped
         for sample, score in zip(valid_samples, lgb_scores):
             cutoff = sample.close_utc.isoformat().replace("+00:00", "Z")
             prediction_rows.append(("XAUUSD", cutoff, "valid", str(fold_id), "qlib-lgbmodel", format(score, ".12g"), format(sample.label, ".12g")))
@@ -233,8 +267,11 @@ def run(output_dir: Path | None = None) -> dict:
         "timestamp_label": series.timestamp_label,
         "features": list(FEATURE_NAMES),
         "fold_kept": fold_kept,
+        "fold_dropped": fold_dropped,
         "development_kept": development.kept,
+        "development_dropped": development.dropped,
         "holdout_kept": holdout.kept,
+        "holdout_dropped": holdout.dropped,
         "fold_metrics": fold_metrics,
         "holdout_metrics": holdout_metrics,
         "note": "Fixture mechanics only. Not evidence of edge. Real data remains blocked.",
