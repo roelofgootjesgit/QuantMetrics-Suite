@@ -77,7 +77,8 @@ def aggregate_m5(quotes: tuple[Quote, ...] | list[Quote]) -> M5Result:
 
     calendar: list[datetime] = []
     cursor = complete_closes[0]
-    last_complete = complete_closes[-1]
+    # A later quote proves every earlier M5 close is complete, even if that window is empty.
+    last_complete = window_close(last_ts) - M5
     while cursor <= last_complete:
         calendar.append(cursor)
         cursor += M5

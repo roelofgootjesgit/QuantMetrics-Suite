@@ -77,6 +77,50 @@ class XauusdM5AdapterTests(unittest.TestCase):
             self.assertIn(missing, result.calendar_closes_utc)
             self.assertTrue(all(bar.close_utc != missing for bar in result.bars))
 
+    def test_trailing_complete_empty_windows_stay_missing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = _write(
+                root / "trailing_gap.csv",
+                [
+                    "2024-01-02T00:01:00Z,1900.10,1900.30",
+                    "2024-01-02T00:04:00Z,1900.20,1900.40",
+                    "2024-01-02T00:22:00Z,1900.30,1900.50",
+                ],
+            )
+            result = aggregate_m5(load_quotes(path).quotes)
+            expected_calendar = [
+                datetime(2024, 1, 2, 0, 5, tzinfo=timezone.utc),
+                datetime(2024, 1, 2, 0, 10, tzinfo=timezone.utc),
+                datetime(2024, 1, 2, 0, 15, tzinfo=timezone.utc),
+                datetime(2024, 1, 2, 0, 20, tzinfo=timezone.utc),
+            ]
+            missing = expected_calendar[1:]
+            unfinished = datetime(2024, 1, 2, 0, 25, tzinfo=timezone.utc)
+            self.assertEqual(list(result.calendar_closes_utc), expected_calendar)
+            self.assertEqual(list(result.missing_closes_utc), missing)
+            self.assertEqual([bar.close_utc for bar in result.bars], [expected_calendar[0]])
+            self.assertNotIn(unfinished, result.calendar_closes_utc)
+            self.assertTrue(result.incomplete_tail)
+            dump_dir = dump_qlib_dir(result, root / "qlib")
+            calendar = (dump_dir / "calendars" / "5min.txt").read_text(encoding="utf-8").splitlines()
+            self.assertEqual(
+                calendar,
+                [
+                    "2024-01-02 00:05:00",
+                    "2024-01-02 00:10:00",
+                    "2024-01-02 00:15:00",
+                    "2024-01-02 00:20:00",
+                ],
+            )
+            self.assertNotIn("2024-01-02 00:25:00", calendar)
+            payload = (dump_dir / "features" / "xauusd" / "bid_close.5min.bin").read_bytes()
+            for stamp in ("2024-01-02 00:10:00", "2024-01-02 00:15:00", "2024-01-02 00:20:00"):
+                missing_index = calendar.index(stamp)
+                start = 4 * (1 + missing_index)
+                value = struct.unpack("<f", payload[start : start + 4])[0]
+                self.assertTrue(math.isnan(value))
+
     def test_naive_timestamp_denied(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = _write(Path(tmp) / "naive.csv", ["2024-01-02T00:01:00,1900.10,1900.30"])
