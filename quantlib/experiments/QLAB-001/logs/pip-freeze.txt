@@ -1,0 +1,7 @@
+﻿Cython==3.3.2
+numpy==2.5.5
+packaging==26.4
+setuptools==84.2.1
+setuptools-scm==10.3.4
+vcs-versioning==2.6.0
+wheel==0.48.0

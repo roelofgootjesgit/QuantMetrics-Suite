@@ -1,0 +1,48 @@
+﻿QLAB-001 post-run verification
+EXECUTION_DATE: 2026-12-27
+EXECUTION_TIMESTAMP: 2026-12-27T11:37:55.9821861+01:00
+NOTE: This is a post-run check. No training and no dataset download were performed.
+
+CHECK submodule_HEAD DATE=2026-12-27
+VALUE: 54355232463878d2eebb91fe0ee5fa7fa1f5976c
+EXPECTED: 54355232463878d2eebb91fe0ee5fa7fa1f5976c
+
+CHECK python_version DATE=2026-12-27
+VALUE: Python 3.12.0
+
+CHECK pip_check DATE=2026-12-27 EXIT=0
+VALUE: No broken requirements found.
+
+CHECK qlib_version_and_import_location DATE=2026-12-27 EXIT=0
+VALUE:
+0.9.8
+C:\Users\Gebruiker\quantmetrics-suite-quantlib-001\quantlib\qlib\qlib\__init__.py
+
+CHECK original_dataset_zip DATE=2026-12-27 STATUS=PRESENT
+FILE: 20261227111422_qlib_data_cn_1d_latest.zip
+SIZE_BYTES: 196549189
+SHA256: 8A323FEC32E1BD0C1662C1FC753AD033F190523E450936E63C9509796EA32E41
+EXPECTED_SHA256_FROM_ORIGINAL_RUN: 8A323FEC32E1BD0C1662C1FC753AD033F190523E450936E63C9509796EA32E41
+EXPECTED_SIZE_FROM_ORIGINAL_RUN: 196549189
+
+CHECK relative_provider_uri_resolution DATE=2026-12-27 EXIT=0
+DOCUMENTED_CWD: quantlib/experiments/QLAB-001
+PROVIDER_URI: ../../data/cn_data
+RESOLVED:
+C:\Users\Gebruiker\quantmetrics-suite-quantlib-001\quantlib\data\cn_data
+calendar_exists=True
+cwd=C:\Users\Gebruiker\quantmetrics-suite-quantlib-001\quantlib\experiments\QLAB-001
+
+CHECK config_diff_vs_official DATE=2026-12-27
+NOTE: only provider_uri may differ
+diff --git "a/quantlib\\qlib\\examples\\benchmarks\\LightGBM\\workflow_config_lightgbm_Alpha158.yaml" "b/quantlib\\experiments\\QLAB-001\\workflow_config_lightgbm_Alpha158.yaml"
+index 5ae3168..d65d8af 100644
+--- "a/quantlib\\qlib\\examples\\benchmarks\\LightGBM\\workflow_config_lightgbm_Alpha158.yaml"
++++ "b/quantlib\\experiments\\QLAB-001\\workflow_config_lightgbm_Alpha158.yaml"
+@@ -1,5 +1,5 @@
+ qlib_init:
+-    provider_uri: "~/.qlib/qlib_data/cn_data"
++    provider_uri: "../../data/cn_data"
+     region: cn
+ market: &market csi300
+ benchmark: &benchmark SH000300

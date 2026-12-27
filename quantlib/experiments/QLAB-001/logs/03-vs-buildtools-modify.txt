@@ -1,0 +1,15 @@
+﻿COMMAND: Start-Process -FilePath "C:\Program Files (x86)\Microsoft Visual Studio\Installer\setup.exe" -Verb RunAs -Wait
+ARGS: modify --installPath "C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools" --add Microsoft.VisualStudio.Component.VC.Tools.x86.x64 --add Microsoft.VisualStudio.Component.Windows11SDK.26100 --add Microsoft.VisualStudio.Component.Windows10SDK --add Microsoft.VisualStudio.ComponentGroup.NativeDesktop.Core --add Microsoft.VisualStudio.Component.VC.CoreBuildTools --passive --norestart --wait
+START: 2026-12-27T10:56:25.0636125+01:00
+FREE_GB_BEFORE: 0
+EXIT: 87
+END: 2026-12-27T10:58:06.1013253+01:00
+FREE_GB_AFTER: 0
+ATTEMPT2: retry without unsupported --wait
+COMMAND: Start-Process -FilePath "C:\Program Files (x86)\Microsoft Visual Studio\Installer\setup.exe" -Verb RunAs -Wait
+ARGS: modify --installPath "C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools" --add Microsoft.VisualStudio.Component.VC.Tools.x86.x64 --add Microsoft.VisualStudio.Component.Windows11SDK.26100 --add Microsoft.VisualStudio.Component.Windows10SDK --add Microsoft.VisualStudio.ComponentGroup.NativeDesktop.Core --add Microsoft.VisualStudio.Component.VC.CoreBuildTools --passive --norestart
+START: 2026-12-27T10:58:18.7211522+01:00
+FREE_GB_BEFORE: 14.11
+EXIT: 0
+END: 2026-12-27T11:03:56.4372137+01:00
+FREE_GB_AFTER: 8.56

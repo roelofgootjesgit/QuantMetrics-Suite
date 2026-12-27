@@ -1,0 +1,108 @@
+COMMAND: & ".\quantlib\.venv\Scripts\python.exe" -m pip install "numpy>=1.24.0" cython setuptools setuptools-scm wheel
+
+START: 2026-12-27T10:49:27.6651819+01:00
+
+Collecting numpy>=1.24.0
+
+  Obtaining dependency information for numpy>=1.24.0 from https://files.pythonhosted.org/packages/d1/71/b1ce51834c21020d189332979d38ba7350eb6cd7ca8c8ec424a663b0ca6f/numpy-2.5.5-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading numpy-2.5.5-cp312-cp312-win_amd64.whl.metadata (6.6 kB)
+
+Collecting cython
+
+  Obtaining dependency information for cython from https://files.pythonhosted.org/packages/28/8b/0d610390f503c4c1875eaaad06eb4b5713f7144a551d6ebb72a90c8f88eb/cython-3.3.2-cp312-cp312-win_amd64.whl.metadata
+
+  Downloading cython-3.3.2-cp312-cp312-win_amd64.whl.metadata (5.2 kB)
+
+Collecting setuptools
+
+  Obtaining dependency information for setuptools from https://files.pythonhosted.org/packages/ef/55/6dc6d6bb953bdfc52519a0059592c52b6e3b8ad51cf8256dffceb55b0610/setuptools-84.2.1-py3-none-any.whl.metadata
+
+  Downloading setuptools-84.2.1-py3-none-any.whl.metadata (6.6 kB)
+
+Collecting setuptools-scm
+
+  Obtaining dependency information for setuptools-scm from https://files.pythonhosted.org/packages/da/f5/54538a1f17ea753c42b0928dc2e62986d463f8c393340b9a1e602f2d4dd9/setuptools_scm-10.3.4-py3-none-any.whl.metadata
+
+  Downloading setuptools_scm-10.3.4-py3-none-any.whl.metadata (6.7 kB)
+
+Collecting wheel
+
+  Obtaining dependency information for wheel from https://files.pythonhosted.org/packages/2e/29/69cfbb602cd91690c55d38ba9fe53e6a7e76a6fa647bf38f19c138d25449/wheel-0.48.0-py3-none-any.whl.metadata
+
+  Downloading wheel-0.48.0-py3-none-any.whl.metadata (2.3 kB)
+
+Collecting vcs-versioning<3,>=2.5.0.dev0 (from setuptools-scm)
+
+  Obtaining dependency information for vcs-versioning<3,>=2.5.0.dev0 from https://files.pythonhosted.org/packages/73/1d/ad4064bf12f4503bf61e65d74c93c523672776d25ee0a06aaf42ae09ef3f/vcs_versioning-2.6.0-py3-none-any.whl.metadata
+
+  Downloading vcs_versioning-2.6.0-py3-none-any.whl.metadata (1.7 kB)
+
+Collecting packaging>=20 (from setuptools-scm)
+
+  Obtaining dependency information for packaging>=20 from https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl.metadata
+
+  Downloading packaging-26.4-py3-none-any.whl.metadata (3.5 kB)
+
+Downloading numpy-2.5.5-cp312-cp312-win_amd64.whl (12.6 MB)
+
+   ---------------------------------------- 12.6/12.6 MB 26.2 MB/s eta 0:00:00
+
+
+
+Downloading cython-3.3.2-cp312-cp312-win_amd64.whl (2.9 MB)
+
+   ---------------------------------------- 2.9/2.9 MB 26.0 MB/s eta 0:00:00
+
+
+
+Downloading setuptools-84.2.1-py3-none-any.whl (876 kB)
+
+   ---------------------------------------- 876.3/876.3 kB 27.9 MB/s eta 0:00:00
+
+
+
+Downloading setuptools_scm-10.3.4-py3-none-any.whl (33 kB)
+
+Downloading wheel-0.48.0-py3-none-any.whl (33 kB)
+
+Downloading packaging-26.4-py3-none-any.whl (140 kB)
+
+   ---------------------------------------- 140.0/140.0 kB 8.1 MB/s eta 0:00:00
+
+
+
+Downloading vcs_versioning-2.6.0-py3-none-any.whl (123 kB)
+
+   ---------------------------------------- 123.2/123.2 kB 3.6 MB/s eta 0:00:00
+
+
+
+Installing collected packages: setuptools, packaging, numpy, cython, wheel, vcs-versioning, setuptools-scm
+
+Successfully installed cython-3.3.2 numpy-2.5.5 packaging-26.4 setuptools-84.2.1 setuptools-scm-10.3.4 vcs-versioning-2.6.0 wheel-0.48.0
+
+python.exe : 
+
+At C:\Users\Gebruiker\AppData\Local\Temp\ps-script-017037ae-1534-4481-92f5-35891040bc88.ps1:672 char:1
+
++ & $py -m pip install "numpy>=1.24.0" cython setuptools setuptools-scm ...
+
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+
+    + FullyQualifiedErrorId : NativeCommandError
+
+ 
+
+[notice] A new release of pip is available: 23.2.1 -> 26.3.1
+
+[notice] To update, run: C:\Users\Gebruiker\quantmetrics-suite-quantlib-001\quantlib\.venv\Scripts\python.exe -m pip in
+
+stall --upgrade pip
+
+EXIT: 0
+
+END: 2026-12-27T10:50:05.6640542+01:00
+

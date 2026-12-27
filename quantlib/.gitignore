@@ -1,0 +1,8 @@
+.venv/
+venv/
+data/
+mlruns/
+*.zip
+__pycache__/
+*.py[cod]
+.pytest_cache/
