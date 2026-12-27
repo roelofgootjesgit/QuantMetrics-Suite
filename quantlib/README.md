@@ -27,7 +27,7 @@ Real Dukascopy use remains blocked: usage rights are unresolved, and no paired l
 
 ## QLAB-003
 
-Issue [#193](https://github.com/roelofgootjesgit/QuantMetrics-Suite/issues/193). Fixture-only single-instrument LightGBM baseline: [`experiments/QLAB-003/`](experiments/QLAB-003/). Preregistration and design are frozen before training. Real-data research remains blocked.
+Issue [#193](https://github.com/roelofgootjesgit/QuantMetrics-Suite/issues/193). Draft PR [#194](https://github.com/roelofgootjesgit/QuantMetrics-Suite/pull/194). Fixture-only single-instrument LightGBM baseline: [`experiments/QLAB-003/`](experiments/QLAB-003/). The fixture run tests mechanics only. Real-data research remains blocked.
 
 ## Research sequence (proposed; not authorized execution)
 
