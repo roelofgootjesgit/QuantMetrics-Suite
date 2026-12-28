@@ -802,6 +802,7 @@ def build_bars(
     output: str,
     source_timezone: str,
     batch_size: int = DEFAULT_BATCH_SIZE,
+    threads: int = 1,
 ) -> tuple[dict[str, Any], int]:
     started = time.perf_counter()
     staging: Path | None = None
@@ -831,7 +832,13 @@ def build_bars(
         for _ in iter_broker_m1(broker_path):
             broker_rows += 1
 
-        first_utc, last_utc, source_rows = _scan_bounds(verified["tick_files"], batch_size, started)
+        from quantdata.bars.columnar import scan_bounds_vectorized
+        from quantdata.bars.duckdb_agg import aggregate_higher, aggregate_m1, require_duckdb, validate_canonical_ticks
+
+        duckdb_version = require_duckdb()
+        if threads < 1:
+            raise BuildAbort(reasons.CLI_INVALID)
+        first_utc, last_utc, source_rows = scan_bounds_vectorized(verified["tick_files"], batch_size, started)
         if source_rows != verified["accepted"]:
             raise BuildAbort(reasons.INPUT_INTEGRITY)
 
@@ -842,85 +849,148 @@ def build_bars(
         staging = staging_path
         writers = {name: DayBarWriter(staging, name) for name, _ in TIMEFRAMES}
         recon = {name: _empty_recon() for name, _ in TIMEFRAMES}
-        minute: MinuteWindow | None = None
-        highers: dict[str, HigherWindow | None] = {name: None for name, minutes in TIMEFRAMES if minutes > 1}
         previous_opens: dict[str, datetime | None] = {name: None for name, _ in TIMEFRAMES}
-        processed = 0
-        gap_resets = 0
+        processed = source_rows
+        gap_resets = validate_canonical_ticks(verified["tick_files"], threads=threads)
+        minute_summaries = aggregate_m1(verified["tick_files"], threads=threads)
 
-        def close_higher(name: str) -> None:
-            window = highers[name]
-            if window is None:
-                return
-            recon[name]["missing_windows"] += _missing_between(
-                previous_opens[name], window.open_ts, window.minutes, first_utc, last_utc
-            )
-            previous_opens[name] = window.open_ts
-            recon[name]["gap_reset_count"] += window.gap_reset_count
-            if not _covered(window.open_ts, window.close_ts, first_utc, last_utc):
-                recon[name]["edge_rows"] += window.source_rows
-                recon[name]["edge_windows"] += 1
-            elif window.observed_m1_count == 0:
-                recon[name]["zero_valid_omitted_rows"] += window.source_rows
-                recon[name]["zero_valid_omitted_windows"] += 1
-            else:
-                writers[name].append(_bar_record(name, window.open_ts, window.close_ts, window))
-                recon[name]["emitted_tick_count"] += window.tick_count
-                recon[name]["emitted_bars"] += 1
-                _note_emitted(recon[name], window.open_ts, window.close_ts)
-            highers[name] = None
+        emitted_m1: list[dict[str, Any]] = []
+        counted_minutes: list[dict[str, Any]] = []
+        higher_minutes: dict[str, list[dict[str, Any]]] = {name: [] for name, span in TIMEFRAMES if span > 1}
 
-        def close_minute() -> None:
-            nonlocal minute
-            if minute is None:
-                return
+        def close_minute_summary(summary: dict[str, Any]) -> None:
             emitted = None
             recon["1m"]["missing_windows"] += _missing_between(
-                previous_opens["1m"], minute.open_ts, 1, first_utc, last_utc
+                previous_opens["1m"], summary["open_ts"], 1, first_utc, last_utc
             )
-            previous_opens["1m"] = minute.open_ts
-            recon["1m"]["gap_reset_count"] += minute.gap_reset_count
-            if not _covered(minute.open_ts, minute.close_ts, first_utc, last_utc):
-                recon["1m"]["edge_rows"] += minute.tick_count
+            previous_opens["1m"] = summary["open_ts"]
+            recon["1m"]["gap_reset_count"] += summary["gap_reset_count"]
+            if not _covered(summary["open_ts"], summary["close_ts"], first_utc, last_utc):
+                recon["1m"]["edge_rows"] += summary["tick_count"]
                 recon["1m"]["edge_windows"] += 1
-            elif minute.valid_tick_count == 0:
-                recon["1m"]["zero_valid_omitted_rows"] += minute.tick_count
+            elif summary["valid_tick_count"] == 0:
+                recon["1m"]["zero_valid_omitted_rows"] += summary["tick_count"]
                 recon["1m"]["zero_valid_omitted_windows"] += 1
             else:
-                emitted = _bar_record("1m", minute.open_ts, minute.close_ts, minute)
+                emitted = {
+                    "timeframe": "1m",
+                    "ts_open_utc": summary["open_ts"],
+                    "ts_close_utc": summary["close_ts"],
+                    "available_at_utc": summary["close_ts"],
+                    "tick_count": summary["tick_count"],
+                    "valid_tick_count": summary["valid_tick_count"],
+                    "partial_tick_count": summary["partial_tick_count"],
+                    "gap_reset_count": summary["gap_reset_count"],
+                    "zero_valid_m1_tick_count": 0,
+                    "observed_m1_count": 1,
+                    "nominal_m1_count": 1,
+                    "bid_open": summary["bid_open"],
+                    "bid_high": summary["bid_high"],
+                    "bid_low": summary["bid_low"],
+                    "bid_close": summary["bid_close"],
+                    "ask_open": summary["ask_open"],
+                    "ask_high": summary["ask_high"],
+                    "ask_low": summary["ask_low"],
+                    "ask_close": summary["ask_close"],
+                    "mid_open": summary["mid_open"],
+                    "mid_high": summary["mid_high"],
+                    "mid_low": summary["mid_low"],
+                    "mid_close": summary["mid_close"],
+                }
                 writers["1m"].append(emitted)
-                recon["1m"]["emitted_tick_count"] += minute.tick_count
+                emitted_m1.append(emitted)
+                recon["1m"]["emitted_tick_count"] += summary["tick_count"]
                 recon["1m"]["emitted_bars"] += 1
-                _note_emitted(recon["1m"], minute.open_ts, minute.close_ts)
+                _note_emitted(recon["1m"], summary["open_ts"], summary["close_ts"])
+            counted_minutes.append(
+                {
+                    "open_ts": summary["open_ts"],
+                    "tick_count": summary["tick_count"],
+                    "valid_tick_count": summary["valid_tick_count"],
+                    "partial_tick_count": summary["partial_tick_count"],
+                    "gap_reset_count": summary["gap_reset_count"],
+                    "emitted": emitted is not None,
+                }
+            )
             for name, span in TIMEFRAMES:
                 if span == 1:
                     continue
-                open_ts = _floor_window(minute.open_ts, span)
-                current = highers[name]
-                if current is None or current.open_ts != open_ts:
-                    close_higher(name)
-                    highers[name] = HigherWindow(name, span, open_ts)
-                # Edge M1 windows still contribute source rows to the higher window.
-                highers[name].add_minute(minute, emitted)
-            minute = None
+                higher_minutes[name].append(counted_minutes[-1])
 
-        for row in _iter_ticks(verified["tick_files"], batch_size):
-            processed += 1
-            open_ts = _floor_window(row["ts_utc"], 1)
-            if minute is None:
-                minute = MinuteWindow(open_ts)
-            elif open_ts != minute.open_ts:
-                close_minute()
-                minute = MinuteWindow(open_ts)
-            minute.add(row)
-            if row.get("state_reset"):
-                gap_resets += 1
-            if processed % PROGRESS_EVERY_ROWS == 0:
-                _progress("ticks-bars", processed, started)
-        close_minute()
+        for summary in minute_summaries:
+            close_minute_summary(summary)
+        higher_bars = {
+            name: {
+                row["open_ts"]: row
+                for row in aggregate_higher(emitted_m1, counted_minutes, name, span, threads=threads)
+            }
+            for name, span in TIMEFRAMES
+            if span > 1
+        }
         for name, span in TIMEFRAMES:
-            if span > 1:
-                close_higher(name)
+            if span == 1:
+                continue
+            windows: dict[datetime, dict[str, int]] = {}
+            order: list[datetime] = []
+            for item in higher_minutes[name]:
+                open_ts = _floor_window(item["open_ts"], span)
+                if open_ts not in windows:
+                    windows[open_ts] = {
+                        "source_rows": 0,
+                        "gap_reset_count": 0,
+                        "observed_m1_count": 0,
+                    }
+                    order.append(open_ts)
+                windows[open_ts]["source_rows"] += item["tick_count"]
+                windows[open_ts]["gap_reset_count"] += item["gap_reset_count"]
+                if item["emitted"]:
+                    windows[open_ts]["observed_m1_count"] += 1
+            for open_ts in order:
+                close_ts = _window_close(open_ts, span)
+                stats = windows[open_ts]
+                recon[name]["missing_windows"] += _missing_between(
+                    previous_opens[name], open_ts, span, first_utc, last_utc
+                )
+                previous_opens[name] = open_ts
+                recon[name]["gap_reset_count"] += stats["gap_reset_count"]
+                if not _covered(open_ts, close_ts, first_utc, last_utc):
+                    recon[name]["edge_rows"] += stats["source_rows"]
+                    recon[name]["edge_windows"] += 1
+                elif stats["observed_m1_count"] == 0:
+                    recon[name]["zero_valid_omitted_rows"] += stats["source_rows"]
+                    recon[name]["zero_valid_omitted_windows"] += 1
+                else:
+                    bar = higher_bars[name][open_ts]
+                    writers[name].append(
+                        {
+                            "timeframe": name,
+                            "ts_open_utc": open_ts,
+                            "ts_close_utc": close_ts,
+                            "available_at_utc": close_ts,
+                            "tick_count": bar["tick_count"],
+                            "valid_tick_count": bar["valid_tick_count"],
+                            "partial_tick_count": bar["partial_tick_count"],
+                            "gap_reset_count": bar["gap_reset_count"],
+                            "zero_valid_m1_tick_count": bar["zero_valid_m1_tick_count"],
+                            "observed_m1_count": bar["observed_m1_count"],
+                            "nominal_m1_count": bar["nominal_m1_count"],
+                            "bid_open": bar["bid_open"],
+                            "bid_high": bar["bid_high"],
+                            "bid_low": bar["bid_low"],
+                            "bid_close": bar["bid_close"],
+                            "ask_open": bar["ask_open"],
+                            "ask_high": bar["ask_high"],
+                            "ask_low": bar["ask_low"],
+                            "ask_close": bar["ask_close"],
+                            "mid_open": bar["mid_open"],
+                            "mid_high": bar["mid_high"],
+                            "mid_low": bar["mid_low"],
+                            "mid_close": bar["mid_close"],
+                        }
+                    )
+                    recon[name]["emitted_tick_count"] += bar["tick_count"]
+                    recon[name]["emitted_bars"] += 1
+                    _note_emitted(recon[name], open_ts, close_ts)
         for writer in writers.values():
             writer.close()
         _progress("ticks-bars", processed, started)
@@ -993,7 +1063,9 @@ def build_bars(
             "timezone_contract": TIMEZONE_CONTRACT,
             "python_version": sys.version.split()[0],
             "pyarrow_version": pyarrow_version,
+            "duckdb_version": duckdb_version,
             "batch_size": batch_size,
+            "duckdb_threads": threads,
             "coverage": quality["first_ts_utc"] and {
                 "first_ts_utc": quality["first_ts_utc"],
                 "last_ts_utc": quality["last_ts_utc"],

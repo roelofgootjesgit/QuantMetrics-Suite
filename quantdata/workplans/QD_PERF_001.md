@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-28 · **Issue:** #199 · **Related:** #197 / merged PR #198  
 **Impact:** high (market data integrity / point-in-time semantics)  
-**Status:** DESIGN REVIEW REQUIRED — implementation and real-data rerun not started.
+**Status:** IMPLEMENTATION READY FOR INDEPENDENT REVIEW — synthetic fixtures only. Real-data rerun not started.
 
 ## 1. Owner direction and incident
 
@@ -66,3 +66,31 @@ Deliverables: benchmark command and reproducible results, differential tests, ch
 5. Owner confirms source/process state, authorizes a single operator benchmark or full rerun as appropriate. Record outputs and stop before R2/research eligibility.
 
 **Next single action:** independent design review of this document. Do not resume `build-bars` until the gate is satisfied.
+
+## 7. Implementation evidence (synthetic only)
+
+Design APPROVE on `589317555edb7a47ed0e9f649a1ad6ceea4cfe75`. Owner chose DuckDB as the primary candidate. Installed versions confirmed locally: CPython 3.14.4, PyArrow 23.0.1, DuckDB 1.4.5. No new packages were installed. `pytz` is absent, so DuckDB SQL converts `ts_utc` with `timezone('UTC', ts_utc)` before grouping.
+
+Chosen engine: projected PyArrow ordered bounds scan plus DuckDB SQL for M1 and higher-timeframe BID/ASK/MID aggregation. Unchanged W4 remains in `engine_w4.py` as the comparator. Existing `DayBarWriter`, bar schema, and dataset identity rules are unchanged. Manifests now record `duckdb_version` and `duckdb_threads`.
+
+Operator machine: Windows-10-10.0.19045, 4 cores, RAM 8,502,935,552 bytes, C: free 45,937,176,576 bytes.
+
+P0 W4 baseline on 20,000 synthetic ticks, batch 10,000: bounds 16.213s / 1,233.6 rows/s; end-to-end 31.032s / 644.5 rows/s; PASS; peak RSS 144,789,504; dataset_id `dd3314ec83c85327fc7496cef2f553523b9f8cf37974ca4d82baeafa34664abb`.
+
+Later same-machine remeasure used by the comparison script:
+
+| Stage | Elapsed | Rows/s | Notes |
+|---|---|---|---|
+| W4 bounds | 12.382s | 1,615.3 | unchanged W4 iterator |
+| Vectorized bounds, isolated | 0.450s | 44,428.1 | projected `ts_utc`/`source_row` |
+| W4 end-to-end | 25.235s | 792.6 | PASS, peak RSS 143,446,016 |
+| DuckDB end-to-end, threads=1, run 1 | 2.381s | 8,398.9 | PASS, peak RSS 167,780,352 |
+| DuckDB end-to-end, threads=1, run 2 | 2.311s | 8,653.3 | PASS |
+| DuckDB end-to-end, threads=1, run 3 | 2.318s | 8,629.2 | PASS |
+| DuckDB end-to-end, threads=4 | 2.597s | 7,701.9 | identical bar hashes |
+
+Conservative speedups on this remeasure: bounds 27.5x, end-to-end 10.6x. Bar SHA-256 values and dataset_id matched W4, including the P0 dataset_id. Command: `PYTHONPATH=quantdata/src python quantdata/scripts/bench_bar_performance.py`.
+
+`python -m pytest quantdata/tests`: 116 passed. Differential fixtures cover batch sizes 3/8/64, DuckDB threads 1/2/4, null rejection, source-row and UTC regressions, and equal-timestamp `source_row` order.
+
+Real FTMO ticks were not opened. No R2 upload. No merge. Independent implementation review is still required.

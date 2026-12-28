@@ -91,6 +91,16 @@ PYTHONPATH=quantdata/src python -m quantdata build-bars \
 
 The command reads an immutable verified tick dataset, builds causal UTC M1/M5/M15/H1 BID/ASK/MID bars, and writes a new sibling output directory. Broker M1 overlap is diagnostic only: price basis and spread units stay unconfirmed. Implementation tests use offline fixtures only. Real derivation remains separately gated. Generated outputs keep `research_eligible=false`.
 
+## FTMO bar performance (#199, QD-PERF-001)
+
+`build-bars` now validates tick order with a projected PyArrow scan and aggregates causal bars in DuckDB `1.4.5`. The existing PyArrow writer, bar schema, and manifests stay in place. First/last quotes are ordered by `source_row`. Null timestamps, ordinals, or quote-state flags abort as `INPUT_INTEGRITY`.
+
+```bash
+PYTHONPATH=quantdata/src python quantdata/scripts/bench_bar_performance.py
+```
+
+The benchmark uses 20,000 synthetic ticks only. It does not open real FTMO files.
+
 ## Decimal representation
 
 OHLC and volume use `decimal.Decimal` parsed from CSV text so binary floating-point rounding cannot change bound checks. The input hash remains the SHA-256 of the original stored bytes, not a re-serialized table.

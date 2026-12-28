@@ -336,19 +336,12 @@ def test_cross_utc_date_partitions_and_interruption(tmp_path: Path, monkeypatch)
     days = sorted(path.name for path in (tmp_path / "cross" / "bars" / "1m").glob("*.parquet"))
     assert days == ["2026-01-05.parquet", "2026-01-06.parquet"]
 
-    from quantdata.bars import engine as module
+    from quantdata.bars import duckdb_agg as module
 
-    real = module._iter_ticks
-    calls = {"n": 0}
+    def _interrupt(paths, threads=1):
+        raise KeyboardInterrupt
 
-    def _interrupt(paths, batch_size):
-        for row in real(paths, batch_size):
-            calls["n"] += 1
-            if calls["n"] > 70:
-                raise KeyboardInterrupt
-            yield row
-
-    monkeypatch.setattr(module, "_iter_ticks", _interrupt)
+    monkeypatch.setattr(module, "aggregate_m1", _interrupt)
     report, code = _run(dataset, manifest, broker, tmp_path / "interrupted")
     assert code == 2
     assert report["reason_codes"] == ["RUN_INTERRUPTED"]
