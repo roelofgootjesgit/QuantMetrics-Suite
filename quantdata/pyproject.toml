@@ -12,7 +12,7 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
-import = ["pyarrow==23.0.1"]
+import = ["pyarrow==23.0.1", "duckdb==1.4.5"]
 
 [project.scripts]
 quantdata = "quantdata.cli:main"

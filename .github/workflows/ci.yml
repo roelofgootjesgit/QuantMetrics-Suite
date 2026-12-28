@@ -46,3 +46,9 @@ jobs:
 
       - name: Run quantresearch tests (offline socket guard)
         run: pytest quantresearch/tests -q --disable-socket --allow-unix-socket
+
+      - name: Install QuantData import dependencies
+        run: pip install -e "./quantdata[import]"
+
+      - name: Run quantdata tests
+        run: pytest quantdata/tests -q

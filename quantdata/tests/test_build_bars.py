@@ -338,7 +338,7 @@ def test_cross_utc_date_partitions_and_interruption(tmp_path: Path, monkeypatch)
 
     from quantdata.bars import duckdb_agg as module
 
-    def _interrupt(paths, threads=1):
+    def _interrupt(paths, threads=1, **kwargs):
         raise KeyboardInterrupt
 
     monkeypatch.setattr(module, "aggregate_m1", _interrupt)

@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
 import platform
+import subprocess
+import sys
 import tempfile
 import time
 from datetime import datetime, timedelta
@@ -18,17 +21,58 @@ from quantdata.ingest.contract import TICK_HEADER_LINE, TIMEZONE_CONTRACT
 from quantdata.ingest.engine import ingest_ftmo
 from quantdata.ingest.preflight import M1_HEADER_LINE
 
-ROWS = 20_000
 BATCH_SIZE = 10_000
 CAP_SECONDS = 120
+DEFAULT_SIZES = (100_000, 250_000)
+REPEATS = 3
 
 
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _peak_rss() -> int | None:
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+
+        class PROCESS_MEMORY_COUNTERS(ctypes.Structure):
+            _fields_ = [
+                ("cb", wintypes.DWORD),
+                ("PageFaultCount", wintypes.DWORD),
+                ("PeakWorkingSetSize", ctypes.c_size_t),
+                ("WorkingSetSize", ctypes.c_size_t),
+                ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                ("PagefileUsage", ctypes.c_size_t),
+                ("PeakPagefileUsage", ctypes.c_size_t),
+            ]
+
+        counters = PROCESS_MEMORY_COUNTERS()
+        counters.cb = ctypes.sizeof(PROCESS_MEMORY_COUNTERS)
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        psapi = ctypes.WinDLL("psapi", use_last_error=True)
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        psapi.GetProcessMemoryInfo.argtypes = [
+            wintypes.HANDLE,
+            ctypes.POINTER(PROCESS_MEMORY_COUNTERS),
+            wintypes.DWORD,
+        ]
+        psapi.GetProcessMemoryInfo.restype = wintypes.BOOL
+        if psapi.GetProcessMemoryInfo(kernel32.GetCurrentProcess(), ctypes.byref(counters), counters.cb):
+            return int(counters.PeakWorkingSetSize)
+        return None
+    import resource
+
+    usage = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return int(usage if sys.platform == "darwin" else usage * 1024)
+
+
 def _environment() -> dict:
     ram = None
+    free = None
     if os.name == "nt":
         import ctypes
 
@@ -49,14 +93,13 @@ def _environment() -> dict:
         status.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
         ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status))
         ram = int(status.ullTotalPhys)
-    disk = os.statvfs("C:\\") if hasattr(os, "statvfs") else None
-    free = None
-    if os.name == "nt":
-        import ctypes
-
         free_bytes = ctypes.c_ulonglong(0)
         ctypes.windll.kernel32.GetDiskFreeSpaceExW(ctypes.c_wchar_p("C:\\"), None, None, ctypes.byref(free_bytes))
         free = int(free_bytes.value)
+    else:
+        ram = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+        stat = os.statvfs("/")
+        free = int(stat.f_frsize * stat.f_bavail)
     import duckdb
     import pyarrow
 
@@ -65,21 +108,20 @@ def _environment() -> dict:
         "python": platform.python_version(),
         "cpu_count": os.cpu_count(),
         "ram_bytes": ram,
-        "c_free_bytes": free,
+        "disk_free_bytes": free,
         "pyarrow": pyarrow.__version__,
         "duckdb": duckdb.__version__,
-        "disk_statvfs": None if disk is None else disk.f_frsize * disk.f_bavail,
     }
 
 
-def _synthetic(tmp: Path) -> tuple[Path, dict, Path]:
+def _synthetic(tmp: Path, rows: int) -> tuple[Path, dict, Path]:
     start = datetime(2026, 1, 5, 3, 0, 0)
-    rows = []
-    for index in range(ROWS):
+    lines = []
+    for index in range(rows):
         stamp = start + timedelta(seconds=index)
         bid = f"{2000.10 + (index % 50) * 0.01:.2f}"
         ask = f"{2000.20 + (index % 50) * 0.01:.2f}"
-        rows.append(
+        lines.append(
             "\t".join(
                 [
                     stamp.strftime("%Y.%m.%d"),
@@ -93,36 +135,55 @@ def _synthetic(tmp: Path) -> tuple[Path, dict, Path]:
             )
         )
     ticks = tmp / "ticks.csv"
-    ticks.write_bytes((TICK_HEADER_LINE + "\r\n" + "".join(row + "\r\n" for row in rows)).encode("utf-8"))
+    ticks.write_bytes((TICK_HEADER_LINE + "\r\n" + "".join(row + "\r\n" for row in lines)).encode("utf-8"))
     dataset = tmp / "v1"
     ingest_ftmo(ticks=str(ticks), output=str(dataset), source_timezone=TIMEZONE_CONTRACT)
     manifest = json.loads((dataset / "dataset_manifest.json").read_text(encoding="utf-8"))
     broker_rows = []
     for index in range(60):
         stamp = start + timedelta(minutes=index)
-        broker_rows.append("\t".join([stamp.strftime("%Y.%m.%d"), stamp.strftime("%H:%M:%S"), "2000.10", "2000.10", "2000.10", "2000.10", "1", "0", "12"]))
+        broker_rows.append(
+            "\t".join([stamp.strftime("%Y.%m.%d"), stamp.strftime("%H:%M:%S"), "2000.10", "2000.10", "2000.10", "2000.10", "1", "0", "12"])
+        )
     broker = tmp / "m1.csv"
     broker.write_bytes((M1_HEADER_LINE + "\r\n" + "".join(row + "\r\n" for row in broker_rows)).encode("utf-8"))
     return dataset, manifest, broker
 
 
-def _time_bounds(fn, files, started_label: str) -> dict:
-    started = time.perf_counter()
-    first, last, count = fn(files, BATCH_SIZE, started)
-    elapsed = time.perf_counter() - started
-    return {
-        "label": started_label,
-        "elapsed_s": round(elapsed, 3),
-        "rows": count,
-        "rows_per_s": round(count / elapsed, 1) if elapsed else None,
-        "first": first.isoformat(),
-        "last": last.isoformat(),
-        "timeout": elapsed > CAP_SECONDS,
+def _worker(args: argparse.Namespace) -> dict:
+    tmp = Path(args.workdir)
+    dataset = tmp / "v1"
+    manifest = json.loads((dataset / "dataset_manifest.json").read_text(encoding="utf-8"))
+    broker = tmp / "m1.csv"
+    files = sorted((dataset / "ticks").glob("*.parquet"))
+    payload: dict = {
+        "rows": args.rows,
+        "engine": args.engine,
+        "phase": args.phase,
+        "repeat": args.repeat,
+        "timeout": False,
+        "cap_seconds": CAP_SECONDS,
     }
-
-
-def _time_build(engine, dataset, manifest, broker, output: Path, **kwargs) -> dict:
     started = time.perf_counter()
+    if args.phase == "bounds":
+        fn = _scan_bounds if args.engine == "w4" else scan_bounds_vectorized
+        first, last, count = fn(files, BATCH_SIZE, started)
+        elapsed = time.perf_counter() - started
+        payload.update(
+            {
+                "elapsed_s": round(elapsed, 3),
+                "rows_per_s": round(count / elapsed, 1) if elapsed else None,
+                "first": first.isoformat(),
+                "last": last.isoformat(),
+                "peak_rss_bytes": _peak_rss(),
+                "code": 0,
+                "status": "PASS",
+            }
+        )
+        return payload
+    engine = build_bars_w4 if args.engine == "w4" else build_bars
+    output = tmp / f"{args.engine}-{args.phase}-{args.repeat}"
+    kwargs = {} if args.engine == "w4" else {"threads": 1}
     report, code = engine(
         ticks_dataset=str(dataset),
         expected_dataset_id=manifest["dataset_id"],
@@ -139,52 +200,110 @@ def _time_build(engine, dataset, manifest, broker, output: Path, **kwargs) -> di
     if code == 0:
         for path in sorted(output.joinpath("bars").rglob("*.parquet")):
             hashes[path.relative_to(output).as_posix()] = _sha256(path)
-    return {
-        "elapsed_s": round(elapsed, 3),
-        "rows_per_s": round(ROWS / elapsed, 1) if elapsed else None,
-        "code": code,
-        "status": report.get("technical_status"),
-        "dataset_id": report.get("dataset_id"),
-        "peak_rss_bytes": report.get("peak_rss_bytes"),
-        "timeout": elapsed > CAP_SECONDS,
-        "bar_hashes": hashes,
-    }
+    payload.update(
+        {
+            "elapsed_s": round(elapsed, 3),
+            "rows_per_s": round(args.rows / elapsed, 1) if elapsed else None,
+            "code": code,
+            "status": report.get("technical_status"),
+            "dataset_id": report.get("dataset_id"),
+            "peak_rss_bytes": report.get("peak_rss_bytes") or _peak_rss(),
+            "bar_hashes": hashes,
+            "reason_codes": report.get("reason_codes"),
+        }
+    )
+    return payload
+
+
+def _run_isolated(workdir: Path, rows: int, engine: str, phase: str, repeat: int) -> dict:
+    command = [
+        sys.executable,
+        str(Path(__file__).resolve()),
+        "--worker",
+        "--workdir",
+        str(workdir),
+        "--rows",
+        str(rows),
+        "--engine",
+        engine,
+        "--phase",
+        phase,
+        "--repeat",
+        str(repeat),
+    ]
+    started = time.perf_counter()
+    try:
+        completed = subprocess.run(
+            command,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=CAP_SECONDS,
+        )
+    except subprocess.TimeoutExpired:
+        return {
+            "rows": rows,
+            "engine": engine,
+            "phase": phase,
+            "repeat": repeat,
+            "timeout": True,
+            "status": "TIMEOUT",
+            "elapsed_s": CAP_SECONDS,
+            "cap_seconds": CAP_SECONDS,
+            "peak_rss_bytes": None,
+        }
+    elapsed = time.perf_counter() - started
+    if completed.returncode != 0:
+        return {
+            "rows": rows,
+            "engine": engine,
+            "phase": phase,
+            "repeat": repeat,
+            "timeout": False,
+            "status": "WORKER_FAILED",
+            "elapsed_s": round(elapsed, 3),
+            "returncode": completed.returncode,
+            "stderr": completed.stderr[-2000:],
+        }
+    payload = json.loads(completed.stdout)
+    payload["timeout"] = bool(payload.get("elapsed_s", 0) > CAP_SECONDS)
+    if payload["timeout"]:
+        payload["status"] = "TIMEOUT"
+    return payload
 
 
 def main() -> None:
-    tmp = Path(tempfile.mkdtemp(prefix="qdperf-bench-"))
-    ingest_started = time.perf_counter()
-    dataset, manifest, broker = _synthetic(tmp)
-    ingest_s = time.perf_counter() - ingest_started
-    files = sorted((dataset / "ticks").glob("*.parquet"))
-    w4_bounds = _time_bounds(_scan_bounds, files, "w4_bounds")
-    vector_bounds = _time_bounds(scan_bounds_vectorized, files, "vectorized_bounds")
-    w4 = _time_build(build_bars_w4, dataset, manifest, broker, tmp / "w4")
-    duck_runs = []
-    for index in range(3):
-        duck_runs.append(_time_build(build_bars, dataset, manifest, broker, tmp / f"duck-{index}", threads=1))
-    duck_threads = _time_build(build_bars, dataset, manifest, broker, tmp / "duck-t4", threads=4)
-    payload = {
-        "environment": _environment(),
-        "rows": ROWS,
-        "batch_size": BATCH_SIZE,
-        "ingest_s": round(ingest_s, 3),
-        "tmpdir": str(tmp),
-        "w4_bounds": w4_bounds,
-        "vectorized_bounds": vector_bounds,
-        "bounds_speedup": None
-        if not w4_bounds["elapsed_s"]
-        else round(w4_bounds["elapsed_s"] / vector_bounds["elapsed_s"], 2),
-        "w4_e2e": w4,
-        "duckdb_e2e_runs": duck_runs,
-        "duckdb_e2e_threads4": duck_threads,
-        "e2e_speedup_vs_w4": None
-        if not duck_runs[0]["elapsed_s"]
-        else round(w4["elapsed_s"] / duck_runs[0]["elapsed_s"], 2),
-        "hash_parity": w4["bar_hashes"] == duck_runs[0]["bar_hashes"] and w4["dataset_id"] == duck_runs[0]["dataset_id"],
-        "thread_hash_parity": duck_runs[0]["bar_hashes"] == duck_threads["bar_hashes"],
-    }
-    print(json.dumps(payload, indent=2))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--worker", action="store_true")
+    parser.add_argument("--workdir")
+    parser.add_argument("--rows", type=int)
+    parser.add_argument("--engine", choices=("w4", "duckdb"))
+    parser.add_argument("--phase", choices=("bounds", "e2e"))
+    parser.add_argument("--repeat", type=int, default=1)
+    parser.add_argument("--sizes", default="100000,250000")
+    args = parser.parse_args()
+    if args.worker:
+        print(json.dumps(_worker(args)))
+        return
+
+    sizes = tuple(int(item) for item in args.sizes.split(",") if item)
+    results = {"environment": _environment(), "cap_seconds": CAP_SECONDS, "repeats": REPEATS, "sizes": {}}
+    for rows in sizes:
+        tmp = Path(tempfile.mkdtemp(prefix=f"qdperf-{rows}-"))
+        ingest_started = time.perf_counter()
+        _synthetic(tmp, rows)
+        ingest_s = time.perf_counter() - ingest_started
+        size_result = {"ingest_s": round(ingest_s, 3), "workdir": str(tmp), "runs": []}
+        for engine in ("w4", "duckdb"):
+            for phase in ("bounds", "e2e"):
+                for repeat in range(1, REPEATS + 1):
+                    size_result["runs"].append(_run_isolated(tmp, rows, engine, phase, repeat))
+        duck_ok = [run for run in size_result["runs"] if run["engine"] == "duckdb" and run["phase"] == "e2e" and run.get("code") == 0]
+        w4_ok = [run for run in size_result["runs"] if run["engine"] == "w4" and run["phase"] == "e2e" and run.get("code") == 0]
+        size_result["timeouts"] = [run for run in size_result["runs"] if run.get("timeout")]
+        size_result["hash_parity"] = bool(duck_ok and w4_ok and duck_ok[0].get("bar_hashes") == w4_ok[0].get("bar_hashes") and duck_ok[0].get("dataset_id") == w4_ok[0].get("dataset_id"))
+        results["sizes"][str(rows)] = size_result
+    print(json.dumps(results, indent=2))
 
 
 if __name__ == "__main__":

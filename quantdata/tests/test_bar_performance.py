@@ -223,6 +223,123 @@ def test_equal_timestamps_use_source_row_order(tmp_path: Path) -> None:
     assert str(first["bid_close"]) == "2000.30000"
     assert report["dataset_id"] == w4_report["dataset_id"]
     files = sorted((dataset / "ticks").glob("*.parquet"))
-    minutes = aggregate_m1(files, threads=4)
+    temp_directory = tmp_path / "duckdb-tmp"
+    minutes = aggregate_m1(files, threads=4, temp_directory=temp_directory)
     assert minutes[0]["bid_open"] == minutes[0]["bid_low"]
-    assert validate_canonical_ticks(files, threads=2) == 0
+    assert validate_canonical_ticks(files, threads=2, temp_directory=temp_directory) == 0
+
+
+def _assert_w4_parity(tmp_path: Path, ticks: list[str], broker_rows: list[str]) -> None:
+    dataset, manifest, broker = _write_dataset(tmp_path, ticks)
+    broker.write_bytes((M1_HEADER + "".join(row + "\r\n" for row in broker_rows)).encode("utf-8"))
+    w4_report, w4_code = _run(build_bars_w4, dataset, manifest, broker, tmp_path / "w4")
+    report, code = _run(build_bars, dataset, manifest, broker, tmp_path / "duck")
+    assert w4_code == code == 0
+    assert report["dataset_id"] == w4_report["dataset_id"]
+    assert _bar_hashes(tmp_path / "duck") == _bar_hashes(tmp_path / "w4")
+    assert report["reconciliation"] == w4_report["reconciliation"]
+    for path in sorted((tmp_path / "w4" / "bars").rglob("*.parquet")):
+        rel = path.relative_to(tmp_path / "w4")
+        left = pq.read_table(path)
+        right = pq.read_table(tmp_path / "duck" / rel)
+        assert left.schema == right.schema
+        assert left.to_pylist() == right.to_pylist()
+
+
+def test_w4_parity_gaps_resets_and_empty_minutes(tmp_path: Path) -> None:
+    ticks = [_tick("2026.01.05", "03:00:00.000", "2000.10", "2000.20", "6")]
+    ticks.extend(
+        [
+            _tick("2026.01.05", "03:20:00.000", "", "2000.21", "4"),
+            _tick("2026.01.05", "03:20:10.000", "", "2000.22", "4"),
+            _tick("2026.01.05", "03:20:20.000", "", "2000.23", "4"),
+            _tick("2026.01.05", "03:21:00.000", "2000.11", "2000.24", "6"),
+        ]
+    )
+    start = datetime(2026, 1, 5, 3, 22, 0)
+    for index in range(39):
+        stamp = start + timedelta(minutes=index)
+        ticks.append(_tick(stamp.strftime("%Y.%m.%d"), stamp.strftime("%H:%M:%S.000"), "2000.30", "2000.40", "6"))
+    ticks.append(_tick("2026.01.05", "04:00:00.000", "2000.30", "2000.40", "6"))
+    broker = [_m1("2026.09.14", "08:46:00", "2000.10", "2000.40", "2000.00", "2000.20")]
+    _assert_w4_parity(tmp_path, ticks, broker)
+
+
+def test_w4_parity_missing_minute_gap(tmp_path: Path) -> None:
+    ticks = []
+    start = datetime(2026, 1, 5, 3, 0, 0)
+    for index in range(61):
+        if index == 10:
+            continue
+        stamp = start + timedelta(minutes=index)
+        ticks.append(_tick(stamp.strftime("%Y.%m.%d"), stamp.strftime("%H:%M:%S.000"), "2000.10", "2000.20", "6"))
+    _assert_w4_parity(tmp_path, ticks, _hour_broker())
+
+
+def test_w4_parity_cross_utc_days(tmp_path: Path) -> None:
+    ticks = []
+    start = datetime(2026, 1, 6, 1, 0, 0)
+    for index in range(62):
+        stamp = start + timedelta(minutes=index)
+        ticks.append(_tick(stamp.strftime("%Y.%m.%d"), stamp.strftime("%H:%M:%S.000"), "2000.10", "2000.20", "6"))
+    broker = [_m1("2026.01.06", "01:00:00", "2000.10", "2000.10", "2000.10", "2000.10")]
+    _assert_w4_parity(tmp_path, ticks, broker)
+    days = sorted(path.name for path in (tmp_path / "duck" / "bars" / "1m").glob("*.parquet"))
+    assert days == ["2026-01-05.parquet", "2026-01-06.parquet"]
+
+
+def test_w4_parity_dst_adjacent_utc(tmp_path: Path) -> None:
+    ticks = []
+    start = datetime(2026, 3, 8, 11, 0, 0)
+    for index in range(61):
+        stamp = start + timedelta(minutes=index)
+        ticks.append(_tick(stamp.strftime("%Y.%m.%d"), stamp.strftime("%H:%M:%S.000"), "2000.10", "2000.20", "6"))
+    broker = [_m1("2026.03.08", "11:00:00", "2000.10", "2000.10", "2000.10", "2000.10")]
+    _assert_w4_parity(tmp_path, ticks, broker)
+    first = pq.read_table(tmp_path / "duck" / "bars" / "1m" / "2026-03-08.parquet").to_pylist()[0]
+    assert first["ts_open_utc"].isoformat().startswith("2026-03-08T08:00:00")
+
+
+def test_forced_duckdb_failures_are_classified(tmp_path: Path, monkeypatch) -> None:
+    import duckdb
+
+    dataset, manifest, broker = _write_dataset(tmp_path)
+
+    def _raise(exc):
+        def _inner(*args, **kwargs):
+            raise exc
+
+        return _inner
+
+    from quantdata.bars import duckdb_agg as module
+
+    cases = [
+        (duckdb.OutOfMemoryException("forced memory"), "MEMORY_EXHAUSTED"),
+        (duckdb.IOException("forced disk"), "DISK_IO_ERROR"),
+        (duckdb.InterruptException("forced interrupt"), "RUN_INTERRUPTED"),
+        (MemoryError("forced memoryerror"), "MEMORY_EXHAUSTED"),
+        (OSError(28, "No space left on device"), "DISK_IO_ERROR"),
+    ]
+    for index, (exc, code) in enumerate(cases):
+        monkeypatch.setattr(module, "aggregate_m1", _raise(exc))
+        report, status = _run(build_bars, dataset, manifest, broker, tmp_path / f"fail-{index}")
+        assert status == 2
+        assert report["reason_codes"] == [code]
+        assert report["reason_codes"] != ["INPUT_INTEGRITY"]
+        assert not (tmp_path / f"fail-{index}").exists()
+
+
+def test_duckdb_memory_limit_and_temp_directory(tmp_path: Path) -> None:
+    from quantdata.bars.duckdb_agg import DUCKDB_MEMORY_LIMIT, _connect
+
+    temp_directory = tmp_path / "duckdb-tmp"
+    con = _connect(1, temp_directory)
+    try:
+        memory = con.execute("SELECT current_setting('memory_limit')").fetchone()[0]
+        temp = con.execute("SELECT current_setting('temp_directory')").fetchone()[0]
+    finally:
+        con.close()
+    assert str(memory)
+    assert "GiB" in str(memory) or "GB" in str(memory)
+    assert Path(str(temp)).resolve() == temp_directory.resolve()
+    assert DUCKDB_MEMORY_LIMIT == "2GB"

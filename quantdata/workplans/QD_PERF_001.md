@@ -94,3 +94,30 @@ Conservative speedups on this remeasure: bounds 27.5x, end-to-end 10.6x. Bar SHA
 `python -m pytest quantdata/tests`: 116 passed. Differential fixtures cover batch sizes 3/8/64, DuckDB threads 1/2/4, null rejection, source-row and UTC regressions, and equal-timestamp `source_row` order.
 
 Real FTMO ticks were not opened. No R2 upload. No merge. Independent implementation review is still required.
+
+## 8. Repair round 1 — B1–B5
+
+Baseline review head: `e8084572ef60ef847b97d9d00422ca0caa1a9296`. Owner authorized one local repair cycle, including QuantData CI.
+
+- B1: ticks are validated and aggregated per UTC-day Parquet partition. Higher timeframes reuse `HigherWindow`. `aggregate_higher` is removed. DuckDB sets `memory_limit=2GB` and a staging `temp_directory`.
+- B2: `INPUT_INTEGRITY` is reserved for corrupt or unordered input. Memory, disk, engine, and interruption failures use `MEMORY_EXHAUSTED`, `DISK_IO_ERROR`, `ENGINE_ERROR`, and `RUN_INTERRUPTED`. Forced DuckDB failures are tested.
+- B3: `quantdata[import]` pins `pyarrow==23.0.1` and `duckdb==1.4.5`. README documents install and the MIT license. GitHub CI installs that extra and runs `pytest quantdata/tests` with no skips. Existing CI jobs are unchanged.
+- B4: fixture differentials versus unchanged W4 cover gaps, resets, empty minutes, multi-day UTC partitions, and DST-adjacent timestamps, and require identical bar SHA-256 and dataset_id.
+- B5: `quantdata/scripts/bench_bar_performance.py` measures 100,000 and 250,000 synthetic ticks. Each measurement runs in a separate process, three times, with a 120-second cap. Linux environment probing no longer calls Windows-only disk APIs.
+
+`python -m pytest quantdata/tests`: 122 passed.
+
+Isolated synthetic benchmark on the operator machine, cap 120s:
+
+| Rows | Engine | Phase | Repeat results | Peak RSS |
+|---|---|---|---|---|
+| 100,000 | W4 | bounds | 66.897s, 71.930s, 68.309s | ~97 MB |
+| 100,000 | W4 | e2e | TIMEOUT, TIMEOUT, TIMEOUT | not completed |
+| 100,000 | DuckDB | bounds | 0.619s, 0.581s, 0.516s | ~78 MB |
+| 100,000 | DuckDB | e2e | 7.424s, 6.015s, 5.294s PASS | ~137 MB |
+| 250,000 | W4 | bounds | TIMEOUT, TIMEOUT, TIMEOUT | not completed |
+| 250,000 | W4 | e2e | TIMEOUT, TIMEOUT, TIMEOUT | not completed |
+| 250,000 | DuckDB | bounds | 0.510s, 0.467s, 0.379s | ~78 MB |
+| 250,000 | DuckDB | e2e | 10.746s, 10.964s, 10.895s PASS | ~150 MB |
+
+W4 end-to-end hashes at 100,000 and 250,000 were not produced because those runs hit the 120-second cap. Completed DuckDB runs stayed well below 1 GiB RSS. Fixture-level W4 byte parity remains the exact-output gate. Real ticks were not opened. Independent review of B1–B5 is still required.
