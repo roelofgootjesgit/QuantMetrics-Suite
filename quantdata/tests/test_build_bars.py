@@ -185,6 +185,11 @@ def test_zero_valid_minute_counts_in_higher_bar(tmp_path: Path) -> None:
     ]
     assert "01:20" not in m1_opens
     assert "01:21" in m1_opens
+    assert report["reconciliation"]["1m"]["zero_valid_omitted_windows"] == 1
+    assert report["reconciliation"]["1m"]["missing_windows"] == 19
+    quality = json.loads((tmp_path / "out" / "quality_report.json").read_text(encoding="utf-8"))
+    assert quality["gap_reset_count"] >= 1
+    assert quality["reconciliation"]["1m"]["zero_valid_omitted_windows"] == 1
 
 
 def test_identity_pins_and_output_guards(tmp_path: Path) -> None:
@@ -243,6 +248,8 @@ def test_no_bars_and_batch_invariance(tmp_path: Path) -> None:
     report, code = _run(dataset, manifest, broker, tmp_path / "short-out")
     assert code == 2
     assert report["reason_codes"][0] == "NO_BARS"
+    assert report["affected_timeframe"] == "1m"
+    assert "NO_BARS_1m" in report["reason_codes"]
     assert not (tmp_path / "short-out").exists()
 
     full = tmp_path / "full"
@@ -366,3 +373,125 @@ def test_dst_broker_alignment(tmp_path: Path) -> None:
     first = pq.read_table(tmp_path / "out" / "bars" / "1m" / "2026-03-08.parquet").to_pylist()[0]
     assert first["ts_open_utc"].isoformat().startswith("2026-03-08T08:00:00")
     assert report["comparison"]["overlap_windows"] == 1
+
+
+def test_foreign_staging_directory_is_preserved(tmp_path: Path) -> None:
+    import os
+
+    dataset, manifest = _dataset(tmp_path)
+    broker = _write_m1(tmp_path / "m1.csv", _hour_broker())
+    output = tmp_path / "bars-v1"
+    staging = tmp_path / f"bars-v1.staging-{os.getpid()}"
+    staging.mkdir()
+    keep = staging / "keep.txt"
+    keep.write_text("keep", encoding="utf-8")
+    report, code = _run(dataset, manifest, broker, output)
+    assert code == 2
+    assert report["reason_codes"] == ["OUTPUT_EXISTS"]
+    assert keep.read_text(encoding="utf-8") == "keep"
+    assert not output.exists()
+
+
+def test_malformed_tickvol_sums_and_missing_manifest_checksum(tmp_path: Path) -> None:
+    dataset, manifest = _dataset(tmp_path)
+    broker = tmp_path / "bad-tickvol.csv"
+    broker.write_bytes(
+        (M1_HEADER + "2026.01.05\t03:00:00\t2000.10\t2000.20\t2000.10\t2000.20\tabc\t0\t12\r\n").encode("utf-8")
+    )
+    report, code = _run(dataset, manifest, broker, tmp_path / "tickvol-out")
+    assert code == 2
+    assert report["reason_codes"] == ["BROKER_M1_INVALID"]
+    assert not (tmp_path / "tickvol-out").exists()
+
+    broker = _write_m1(tmp_path / "m1.csv", _hour_broker())
+    sums = dataset / "SHA256SUMS"
+    original = sums.read_text(encoding="utf-8")
+    sums.write_text("not-a-checksum\n", encoding="utf-8")
+    report, code = _run(dataset, manifest, broker, tmp_path / "sums-out")
+    assert code == 2
+    assert report["reason_codes"] == ["INPUT_INTEGRITY"]
+    assert not (tmp_path / "sums-out").exists()
+    sums.write_text(original, encoding="utf-8")
+
+    lines = [line for line in original.splitlines() if not line.endswith("dataset_manifest.json")]
+    sums.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    report, code = _run(dataset, manifest, broker, tmp_path / "manifest-out")
+    assert code == 2
+    assert report["reason_codes"] == ["INPUT_INTEGRITY"]
+    assert not (tmp_path / "manifest-out").exists()
+
+
+def test_hand_calculated_higher_ohlc_edges_spread_and_footer_counts(tmp_path: Path) -> None:
+    dataset, manifest = _dataset(tmp_path)
+    broker = _write_m1(tmp_path / "m1.csv", _hour_broker())
+    output = tmp_path / "bars-v1"
+    report, code = _run(dataset, manifest, broker, output)
+    assert code == 0
+    hour = pq.read_table(output / "bars" / "1h" / "2026-01-05.parquet").to_pylist()[0]
+    assert str(hour["bid_open"]) == "2000.10000"
+    assert str(hour["bid_high"]) == "2000.69000"
+    assert str(hour["bid_low"]) == "2000.10000"
+    assert str(hour["bid_close"]) == "2000.69000"
+    assert str(hour["ask_open"]) == "2000.20000"
+    assert str(hour["ask_high"]) == "2000.79000"
+    assert str(hour["ask_close"]) == "2000.79000"
+    m5 = pq.read_table(output / "bars" / "5m" / "2026-01-05.parquet").to_pylist()[0]
+    assert str(m5["bid_open"]) == "2000.10000"
+    assert str(m5["bid_high"]) == "2000.14000"
+    assert str(m5["bid_low"]) == "2000.10000"
+    assert str(m5["bid_close"]) == "2000.14000"
+    assert str(m5["ask_open"]) == "2000.20000"
+    assert str(m5["ask_high"]) == "2000.24000"
+    assert str(m5["ask_close"]) == "2000.24000"
+    assert report["reconciliation"]["1m"]["edge_rows"] == 1
+    assert report["reconciliation"]["1m"]["edge_windows"] == 1
+    assert report["reconciliation"]["1m"]["missing_windows"] == 0
+    quality = json.loads((output / "quality_report.json").read_text(encoding="utf-8"))
+    assert quality["derived_coverage"]["1h"]["first_emitted_open_utc"].startswith("2026-01-05T01:00:00")
+    comparison = report["comparison"]
+    assert comparison["broker_spread_raw"]["min"] == 12
+    assert comparison["broker_spread_raw"]["max"] == 12
+    assert str(comparison["candidate_close_spread"]["min"]) == "0.10000"
+    assert str(comparison["candidate_close_spread"]["max"]) == "0.11000"
+    assert comparison["spread_units"] == "SPREAD_UNIT_UNCONFIRMED"
+    manifest_out = json.loads((output / "dataset_manifest.json").read_text(encoding="utf-8"))
+    for item in manifest_out["files"]:
+        if str(item["path"]).startswith("bars/"):
+            footer = pq.ParquetFile(output / item["path"]).metadata.num_rows
+            assert footer == item["rows"]
+
+
+def test_low_match_rate_still_passes_and_gap_spread_fixture(tmp_path: Path) -> None:
+    ticks = []
+    start = datetime(2026, 1, 5, 3, 0, 0)
+    for index in range(61):
+        if index == 10:
+            continue
+        stamp = start + timedelta(minutes=index)
+        ticks.append(_tick(stamp.strftime("%Y.%m.%d"), stamp.strftime("%H:%M:%S.000"), "2000.10", "2000.20", "6"))
+    dataset, manifest = _dataset(tmp_path, ticks)
+    broker_rows = []
+    for index in range(60):
+        stamp = start + timedelta(minutes=index)
+        broker_rows.append(
+            _m1(stamp.strftime("%Y.%m.%d"), stamp.strftime("%H:%M:%S"), "1999.00", "1999.10", "1998.90", "1999.05")
+        )
+    broker = _write_m1(tmp_path / "m1.csv", broker_rows)
+    output = tmp_path / "low-match"
+    report, code = _run(dataset, manifest, broker, output)
+    assert code == 0
+    assert report["technical_status"] == "PASS"
+    assert report["comparison_status"] == "OVERLAP_REPORTED"
+    overlap = report["comparison"]["overlap_windows"]
+    assert overlap == 59
+    assert report["comparison"]["candidates"]["bid"]["ohlc_match_rate"] == 0
+    assert report["comparison"]["candidates"]["bid"]["ohlc_mismatch"] == overlap
+    assert str(report["comparison"]["candidates"]["bid"]["abs_diff_max"]) == "4.35000"
+    assert str(report["comparison"]["candidates"]["bid"]["abs_diff_sum"]) == "256.65000"
+    assert report["comparison"]["discrepancy_classes"]["ohlc_mismatch"]["bid"] == overlap
+    assert report["comparison"]["missing_broker_m1"] == 1
+    assert report["reconciliation"]["1m"]["missing_windows"] == 1
+    assert output.exists()
+    quality = json.loads((output / "quality_report.json").read_text(encoding="utf-8"))
+    assert quality["reconciliation"]["1m"]["missing_windows"] == 1
+    assert quality["gap_reset_count"] == 0

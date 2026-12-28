@@ -514,3 +514,10 @@ Fixture evidence, Windows/CPython 3.14.4, PyArrow 23.0.1:
 - Output-inside-input, identity-pin mismatch, broker invalid/hash mismatch, NO_BARS, collision and interruption all abort without published output.
 
 W1/W2/W3 modules unchanged. R2, training, research eligibility and merge remain blocked.
+
+**W4 implementation repair 1 (2026-12-28):** owner-authorized B1–B4 only after REQUEST CHANGES on `df85553df2e8d0e0f4954c6144802fa96d558f2b`. Staging ownership is recorded only after successful mkdir; a pre-existing staging directory and `keep.txt` remain on OUTPUT_EXISTS. Comparison reports bounded OHLC absolute differences, discrepancy classes, edge vs missing counts, and separate raw broker spread plus candidate closing-spread diagnostics with `SPREAD_UNIT_UNCONFIRMED`. Quality reports missing/edge/zero-valid window counts, derived coverage and gap-reset diagnostics. Malformed TICKVOL aborts `BROKER_M1_INVALID`; malformed SHA256SUMS or a missing manifest checksum aborts `INPUT_INTEGRITY`; NO_BARS names the affected timeframe. Fixture tests cover hand-calculated higher-frame OHLC, edge counts, low/zero match-rate PASS, spread diagnostics and footer row counts. Nonblocking backlog remains parked. Real derivation remains **NOT_RUN**.
+
+Repair 1 fixture evidence, Windows/CPython 3.14.4, PyArrow 23.0.1:
+- Command: `python -m pytest quantdata/tests -q` then counted rerun `python -m pytest quantdata/tests --tb=short` → **103 passed in 15.88s** (99 previous + 4 W4 repair tests).
+- Representative multi-batch hour fixture: 62 source ticks, batch size 8; `technical_status=PASS`, exit 0; 60 M1 bars and 1 H1 bar; elapsed **0.294 s**; peak RSS **112,308,224 bytes**; peak disk **38,453 bytes**.
+- Foreign staging `keep.txt` preserved; malformed TICKVOL/SHA256SUMS/missing manifest checksum and NO_BARS abort with exit 2 and no new output.

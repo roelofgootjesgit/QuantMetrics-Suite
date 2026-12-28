@@ -32,9 +32,10 @@ PROGRESS_EVERY_ROWS = 100_000
 
 
 class BuildAbort(Exception):
-    def __init__(self, code: str, message: str = "") -> None:
+    def __init__(self, code: str, message: str = "", timeframe: str | None = None) -> None:
         self.code = code
         self.message = message or code
+        self.timeframe = timeframe
         super().__init__(self.message)
 
 
@@ -363,14 +364,26 @@ def _verify_tick_dataset(dataset: Path, expected_dataset_id: str, ticks_sha256: 
         raise BuildAbort(reasons.INPUT_INTEGRITY)
 
     listed: dict[str, str] = {}
-    for line in sums_path.read_text(encoding="utf-8").splitlines():
+    try:
+        sum_lines = sums_path.read_text(encoding="utf-8").splitlines()
+    except OSError as exc:
+        raise BuildAbort(reasons.INPUT_INTEGRITY) from exc
+    for line in sum_lines:
         if not line.strip():
             continue
+        if "  " not in line:
+            raise BuildAbort(reasons.INPUT_INTEGRITY)
         digest, rel = line.split("  ", 1)
+        if not DIGEST_RE.fullmatch(digest) or not rel or rel in listed:
+            raise BuildAbort(reasons.INPUT_INTEGRITY)
         listed[rel] = digest.lower()
         target = dataset / rel
         if not target.is_file() or sha256_file(target).lower() != digest.lower():
             raise BuildAbort(reasons.INPUT_INTEGRITY)
+    if "dataset_manifest.json" not in listed:
+        raise BuildAbort(reasons.INPUT_INTEGRITY)
+    if listed["dataset_manifest.json"] != sha256_file(manifest_path).lower():
+        raise BuildAbort(reasons.INPUT_INTEGRITY)
 
     tick_files = [item for item in manifest.get("files", []) if str(item.get("path", "")).startswith("ticks/")]
     if not tick_files:
@@ -449,13 +462,39 @@ def _scan_bounds(paths: list[Path], batch_size: int, started: float) -> tuple[da
     return first, last, rows
 
 
-def _empty_recon() -> dict[str, int]:
+def _empty_recon() -> dict[str, Any]:
     return {
         "emitted_tick_count": 0,
         "zero_valid_omitted_rows": 0,
         "edge_rows": 0,
         "emitted_bars": 0,
+        "edge_windows": 0,
+        "zero_valid_omitted_windows": 0,
+        "missing_windows": 0,
+        "gap_reset_count": 0,
+        "first_emitted_open_utc": None,
+        "last_emitted_close_utc": None,
     }
+
+
+def _note_emitted(recon: dict[str, Any], open_ts: datetime, close_ts: datetime) -> None:
+    open_text = open_ts.isoformat().replace("+00:00", "Z")
+    close_text = close_ts.isoformat().replace("+00:00", "Z")
+    if recon["first_emitted_open_utc"] is None:
+        recon["first_emitted_open_utc"] = open_text
+    recon["last_emitted_close_utc"] = close_text
+
+
+def _missing_between(previous_open: datetime | None, current_open: datetime, minutes: int, first: datetime, last: datetime) -> int:
+    if previous_open is None:
+        return 0
+    missing = 0
+    cursor = previous_open + timedelta(minutes=minutes)
+    while cursor < current_open:
+        if _covered(cursor, _window_close(cursor, minutes), first, last):
+            missing += 1
+        cursor += timedelta(minutes=minutes)
+    return missing
 
 
 def _iter_generated_m1(output: Path, batch_size: int) -> Iterator[dict[str, Any]]:
@@ -478,45 +517,107 @@ def _compare_overlap(staging: Path, broker_path: Path, batch_size: int) -> dict[
     overlap = 0
     unmatched_generated = 0
     unmatched_broker = 0
+    edge_generated = 0
+    edge_broker = 0
+    missing_generated = 0
+    missing_broker = 0
+    generated_first = generated_last = None
+    broker_first = broker_last = None
     candidates = {
-        side: {"ohlc_exact": 0, "open_exact": 0, "high_exact": 0, "low_exact": 0, "close_exact": 0}
+        side: {
+            "ohlc_exact": 0,
+            "open_exact": 0,
+            "high_exact": 0,
+            "low_exact": 0,
+            "close_exact": 0,
+            "abs_diff_sum": Decimal("0"),
+            "abs_diff_max": Decimal("0"),
+            "ohlc_mismatch": 0,
+        }
         for side in ("bid", "ask", "mid")
     }
     tickvol_exact = 0
+    tickvol_mismatch = 0
     spread_pairs = 0
+    broker_spread_sum = 0
+    broker_spread_min: int | None = None
+    broker_spread_max: int | None = None
+    candidate_spread_sum = Decimal("0")
+    candidate_spread_min: Decimal | None = None
+    candidate_spread_max: Decimal | None = None
     while current_bar is not None or current_broker is not None:
+        if current_bar is not None:
+            generated_first = current_bar["ts_open_utc"] if generated_first is None else generated_first
+            generated_last = current_bar["ts_open_utc"]
+        if current_broker is not None:
+            broker_first = current_broker["ts_open_utc"] if broker_first is None else broker_first
+            broker_last = current_broker["ts_open_utc"]
         if current_bar is None:
             unmatched_broker += 1
+            if generated_first is not None and generated_last is not None and generated_first <= current_broker["ts_open_utc"] <= generated_last:
+                missing_broker += 1
+            else:
+                edge_broker += 1
             current_broker = next(broker, None)
             continue
         if current_broker is None:
             unmatched_generated += 1
+            if broker_first is not None and broker_last is not None and broker_first <= current_bar["ts_open_utc"] <= broker_last:
+                missing_generated += 1
+            else:
+                edge_generated += 1
             current_bar = next(generated, None)
             continue
         bar_ts = current_bar["ts_open_utc"]
         broker_ts = current_broker["ts_open_utc"]
         if bar_ts < broker_ts:
             unmatched_generated += 1
+            if broker_first is not None and broker_last is not None and broker_first <= bar_ts <= broker_last:
+                missing_generated += 1
+            else:
+                edge_generated += 1
             current_bar = next(generated, None)
             continue
         if broker_ts < bar_ts:
             unmatched_broker += 1
+            if generated_first is not None and generated_last is not None and generated_first <= broker_ts <= generated_last:
+                missing_broker += 1
+            else:
+                edge_broker += 1
             current_broker = next(broker, None)
             continue
         overlap += 1
         for side in ("bid", "ask", "mid"):
             exact = True
+            side_abs = Decimal("0")
             for field, broker_field in (("open", "open"), ("high", "high"), ("low", "low"), ("close", "close")):
                 left = _decimal(current_bar[f"{side}_{field}"])
                 right = current_broker[broker_field]
+                diff = abs(left - right)
+                side_abs += diff
                 if left == right:
                     candidates[side][f"{field}_exact"] += 1
                 else:
                     exact = False
+            candidates[side]["abs_diff_sum"] += side_abs
+            if side_abs > candidates[side]["abs_diff_max"]:
+                candidates[side]["abs_diff_max"] = side_abs
             if exact:
                 candidates[side]["ohlc_exact"] += 1
+            else:
+                candidates[side]["ohlc_mismatch"] += 1
         if int(current_bar["tick_count"]) == int(current_broker["tickvol"]):
             tickvol_exact += 1
+        else:
+            tickvol_mismatch += 1
+        raw_spread = int(current_broker["spread"])
+        candidate_spread = _decimal(current_bar["ask_close"]) - _decimal(current_bar["bid_close"])
+        broker_spread_sum += raw_spread
+        broker_spread_min = raw_spread if broker_spread_min is None else min(broker_spread_min, raw_spread)
+        broker_spread_max = raw_spread if broker_spread_max is None else max(broker_spread_max, raw_spread)
+        candidate_spread_sum += candidate_spread
+        candidate_spread_min = candidate_spread if candidate_spread_min is None else min(candidate_spread_min, candidate_spread)
+        candidate_spread_max = candidate_spread if candidate_spread_max is None else max(candidate_spread_max, candidate_spread)
         spread_pairs += 1
         current_bar = next(generated, None)
         current_broker = next(broker, None)
@@ -530,6 +631,10 @@ def _compare_overlap(staging: Path, broker_path: Path, batch_size: int) -> dict[
         "overlap_windows": overlap,
         "unmatched_generated_m1": unmatched_generated,
         "unmatched_broker_m1": unmatched_broker,
+        "edge_generated_m1": edge_generated,
+        "edge_broker_m1": edge_broker,
+        "missing_generated_m1": missing_generated,
+        "missing_broker_m1": missing_broker,
         "basis": reasons.BASIS_UNCONFIRMED,
         "spread_units": reasons.SPREAD_UNIT_UNCONFIRMED,
         "candidates": {
@@ -539,9 +644,30 @@ def _compare_overlap(staging: Path, broker_path: Path, batch_size: int) -> dict[
             }
             for side in candidates
         },
+        "discrepancy_classes": {
+            "ohlc_mismatch": {side: candidates[side]["ohlc_mismatch"] for side in candidates},
+            "tickvol_mismatch": tickvol_mismatch,
+            "edge_generated_m1": edge_generated,
+            "edge_broker_m1": edge_broker,
+            "missing_generated_m1": missing_generated,
+            "missing_broker_m1": missing_broker,
+        },
         "tickvol_vs_tick_count_exact": tickvol_exact,
         "tickvol_match_rate": _rate(tickvol_exact),
         "spread_pairs_reported": spread_pairs,
+        "broker_spread_raw": {
+            "count": spread_pairs,
+            "sum": broker_spread_sum,
+            "min": broker_spread_min,
+            "max": broker_spread_max,
+        },
+        "candidate_close_spread": {
+            "count": spread_pairs,
+            "sum": candidate_spread_sum,
+            "min": candidate_spread_min,
+            "max": candidate_spread_max,
+            "units": "price",
+        },
         "notes": [
             "Broker M1 price basis is unconfirmed; numeric comparison is diagnostic only.",
             "Broker SPREAD units and convention are unconfirmed; no converted match rate is reported.",
@@ -550,9 +676,9 @@ def _compare_overlap(staging: Path, broker_path: Path, batch_size: int) -> dict[
     }
 
 
-def abort_report(code: str, *, started: float | None = None) -> dict[str, Any]:
+def abort_report(code: str, *, started: float | None = None, timeframe: str | None = None) -> dict[str, Any]:
     rss, rss_reason = _peak_rss()
-    return {
+    report = {
         "ok": False,
         "technical_status": "ABORT",
         "reason_codes": [code],
@@ -563,6 +689,10 @@ def abort_report(code: str, *, started: float | None = None) -> dict[str, Any]:
         "peak_rss_unavailable_reason": rss_reason,
         "elapsed_seconds": 0.0 if started is None else time.perf_counter() - started,
     }
+    if timeframe is not None:
+        report["affected_timeframe"] = timeframe
+        report["reason_codes"] = [code, f"{code}_{timeframe}"]
+    return report
 
 
 def dumps_report(report: dict[str, Any]) -> str:
@@ -612,28 +742,39 @@ def build_bars(
         if source_rows != verified["accepted"]:
             raise BuildAbort(reasons.INPUT_INTEGRITY)
 
-        staging = output_path.with_name(f"{output_path.name}.staging-{os.getpid()}")
-        if staging.exists():
+        staging_path = output_path.with_name(f"{output_path.name}.staging-{os.getpid()}")
+        if staging_path.exists():
             raise BuildAbort(reasons.OUTPUT_EXISTS)
-        staging.mkdir(parents=True)
+        staging_path.mkdir(parents=True)
+        staging = staging_path
         writers = {name: DayBarWriter(staging, name) for name, _ in TIMEFRAMES}
         recon = {name: _empty_recon() for name, _ in TIMEFRAMES}
         minute: MinuteWindow | None = None
         highers: dict[str, HigherWindow | None] = {name: None for name, minutes in TIMEFRAMES if minutes > 1}
+        previous_opens: dict[str, datetime | None] = {name: None for name, _ in TIMEFRAMES}
         processed = 0
+        gap_resets = 0
 
         def close_higher(name: str) -> None:
             window = highers[name]
             if window is None:
                 return
+            recon[name]["missing_windows"] += _missing_between(
+                previous_opens[name], window.open_ts, window.minutes, first_utc, last_utc
+            )
+            previous_opens[name] = window.open_ts
+            recon[name]["gap_reset_count"] += window.gap_reset_count
             if not _covered(window.open_ts, window.close_ts, first_utc, last_utc):
                 recon[name]["edge_rows"] += window.source_rows
+                recon[name]["edge_windows"] += 1
             elif window.observed_m1_count == 0:
                 recon[name]["zero_valid_omitted_rows"] += window.source_rows
+                recon[name]["zero_valid_omitted_windows"] += 1
             else:
                 writers[name].append(_bar_record(name, window.open_ts, window.close_ts, window))
                 recon[name]["emitted_tick_count"] += window.tick_count
                 recon[name]["emitted_bars"] += 1
+                _note_emitted(recon[name], window.open_ts, window.close_ts)
             highers[name] = None
 
         def close_minute() -> None:
@@ -641,15 +782,23 @@ def build_bars(
             if minute is None:
                 return
             emitted = None
+            recon["1m"]["missing_windows"] += _missing_between(
+                previous_opens["1m"], minute.open_ts, 1, first_utc, last_utc
+            )
+            previous_opens["1m"] = minute.open_ts
+            recon["1m"]["gap_reset_count"] += minute.gap_reset_count
             if not _covered(minute.open_ts, minute.close_ts, first_utc, last_utc):
                 recon["1m"]["edge_rows"] += minute.tick_count
+                recon["1m"]["edge_windows"] += 1
             elif minute.valid_tick_count == 0:
                 recon["1m"]["zero_valid_omitted_rows"] += minute.tick_count
+                recon["1m"]["zero_valid_omitted_windows"] += 1
             else:
                 emitted = _bar_record("1m", minute.open_ts, minute.close_ts, minute)
                 writers["1m"].append(emitted)
                 recon["1m"]["emitted_tick_count"] += minute.tick_count
                 recon["1m"]["emitted_bars"] += 1
+                _note_emitted(recon["1m"], minute.open_ts, minute.close_ts)
             for name, span in TIMEFRAMES:
                 if span == 1:
                     continue
@@ -671,6 +820,8 @@ def build_bars(
                 close_minute()
                 minute = MinuteWindow(open_ts)
             minute.add(row)
+            if row.get("state_reset"):
+                gap_resets += 1
             if processed % PROGRESS_EVERY_ROWS == 0:
                 _progress("ticks-bars", processed, started)
         close_minute()
@@ -690,7 +841,7 @@ def build_bars(
             if total != source_rows:
                 raise BuildAbort(reasons.INPUT_INTEGRITY, f"{name} reconciliation failed")
             if recon[name]["emitted_bars"] == 0:
-                raise BuildAbort(reasons.NO_BARS, name)
+                raise BuildAbort(reasons.NO_BARS, name, timeframe=name)
 
         comparison = _compare_overlap(staging, broker_path, batch_size)
         comparison_path = staging / "comparison_report.json"
@@ -717,6 +868,14 @@ def build_bars(
             "first_ts_utc": first_utc.isoformat().replace("+00:00", "Z"),
             "last_ts_utc": last_utc.isoformat().replace("+00:00", "Z"),
             "reconciliation": recon,
+            "gap_reset_count": gap_resets,
+            "derived_coverage": {
+                name: {
+                    "first_emitted_open_utc": recon[name]["first_emitted_open_utc"],
+                    "last_emitted_close_utc": recon[name]["last_emitted_close_utc"],
+                }
+                for name, _ in TIMEFRAMES
+            },
             "broker_m1_rows": broker_rows,
             "comparison_status": comparison["comparison_status"],
             "wall_time_seconds": elapsed,
@@ -789,7 +948,7 @@ def build_bars(
         }
         return report, 0
     except BuildAbort as exc:
-        return abort_report(exc.code, started=started), 2
+        return abort_report(exc.code, started=started, timeframe=exc.timeframe), 2
     except BrokerM1Error as exc:
         return abort_report(exc.code, started=started), 2
     except KeyboardInterrupt:

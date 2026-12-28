@@ -102,9 +102,13 @@ def iter_broker_m1(path: Path) -> Iterator[dict[str, Any]]:
                     raise BrokerM1Error()
                 ints: list[int] = []
                 for raw_int in fields[6:9]:
-                    if raw_int != str(int(raw_int)) or int(raw_int) < 0:
+                    try:
+                        value = int(raw_int)
+                    except ValueError as exc:
+                        raise BrokerM1Error() from exc
+                    if raw_int != str(value) or value < 0:
                         raise BrokerM1Error()
-                    ints.append(int(raw_int))
+                    ints.append(value)
                 yield {
                     "ts_open_utc": ts_utc,
                     "open": open_,
