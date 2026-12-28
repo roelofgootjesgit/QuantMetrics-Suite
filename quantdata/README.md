@@ -50,6 +50,47 @@ Bounds: 8 MiB input, 10,000 rows, 31-day half-open request window. Invalid or pa
 
 Calendar JSON must declare `calendar_id`, `kind=synthetic_expected_utc_grid`, `vendor_sessions_claimed=false`, and a `closures` list of half-open aware intervals. Closed slots are reported separately. Missing expected bars deny the whole input. Candles are never fabricated.
 
+## FTMO tick ingest (#197, W2)
+
+Optional extra: `pip install -e "./quantdata[import]"` is **not** run in this sprint. Reuse an existing `pyarrow==23.0.1` interpreter. `quantdata validate` still works without PyArrow.
+
+```bash
+PYTHONPATH=quantdata/src python -m quantdata ingest-ftmo \
+  --ticks <local-ticks.csv> \
+  --output <new-local-dir> \
+  --source-timezone ftmo_mt5_gmt2_us_dst_v1
+```
+
+W2 accepts offline fixtures only. `--bars` is denied until W4. Real Downloads CSVs stay unread until a later authorized preflight/W3. Output is staged, non-overwriting, and `research_eligible=false`.
+
+## FTMO read-only preflight (#197, W3a)
+
+```bash
+PYTHONPATH=quantdata/src python -m quantdata preflight-ftmo \
+  --ticks <local-ticks.csv> \
+  --bars <local-m1.csv> \
+  --source-timezone ftmo_mt5_gmt2_us_dst_v1 \
+  --ticks-sha256 <64-hex> \
+  --bars-sha256 <64-hex>
+```
+
+The command scans both local files read-only, hashes the same byte stream, and writes one JSON report to stdout. Progress goes to stderr without paths or row payloads. It does not call `ingest-ftmo`, write Parquet, or authorize conversion. `technical_status=PASS` is technical only: `rights_status=UNKNOWN`, `research_eligible=false`, `conversion_authorized=false`. Implementation tests use offline fixtures only; the real Downloads scan waits for independent implementation review.
+
+## FTMO causal bars (#197, W4)
+
+```bash
+PYTHONPATH=quantdata/src python -m quantdata build-bars \
+  --ticks-dataset <local-ftmo-v1-dir> \
+  --expected-dataset-id <64-hex> \
+  --ticks-sha256 <64-hex> \
+  --broker-m1 <local-m1.csv> \
+  --broker-m1-sha256 <64-hex> \
+  --output <new-local-bars-dir> \
+  --source-timezone ftmo_mt5_gmt2_us_dst_v1
+```
+
+The command reads an immutable verified tick dataset, builds causal UTC M1/M5/M15/H1 BID/ASK/MID bars, and writes a new sibling output directory. Broker M1 overlap is diagnostic only: price basis and spread units stay unconfirmed. Implementation tests use offline fixtures only. Real derivation remains separately gated. Generated outputs keep `research_eligible=false`.
+
 ## Decimal representation
 
 OHLC and volume use `decimal.Decimal` parsed from CSV text so binary floating-point rounding cannot change bound checks. The input hash remains the SHA-256 of the original stored bytes, not a re-serialized table.

@@ -12,6 +12,7 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+import = ["pyarrow==23.0.1"]
 
 [project.scripts]
 quantdata = "quantdata.cli:main"
