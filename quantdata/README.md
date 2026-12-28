@@ -76,6 +76,21 @@ PYTHONPATH=quantdata/src python -m quantdata preflight-ftmo \
 
 The command scans both local files read-only, hashes the same byte stream, and writes one JSON report to stdout. Progress goes to stderr without paths or row payloads. It does not call `ingest-ftmo`, write Parquet, or authorize conversion. `technical_status=PASS` is technical only: `rights_status=UNKNOWN`, `research_eligible=false`, `conversion_authorized=false`. Implementation tests use offline fixtures only; the real Downloads scan waits for independent implementation review.
 
+## FTMO causal bars (#197, W4)
+
+```bash
+PYTHONPATH=quantdata/src python -m quantdata build-bars \
+  --ticks-dataset <local-ftmo-v1-dir> \
+  --expected-dataset-id <64-hex> \
+  --ticks-sha256 <64-hex> \
+  --broker-m1 <local-m1.csv> \
+  --broker-m1-sha256 <64-hex> \
+  --output <new-local-bars-dir> \
+  --source-timezone ftmo_mt5_gmt2_us_dst_v1
+```
+
+The command reads an immutable verified tick dataset, builds causal UTC M1/M5/M15/H1 BID/ASK/MID bars, and writes a new sibling output directory. Broker M1 overlap is diagnostic only: price basis and spread units stay unconfirmed. Implementation tests use offline fixtures only. Real derivation remains separately gated. Generated outputs keep `research_eligible=false`.
+
 ## Decimal representation
 
 OHLC and volume use `decimal.Decimal` parsed from CSV text so binary floating-point rounding cannot change bound checks. The input hash remains the SHA-256 of the original stored bytes, not a re-serialized table.

@@ -36,6 +36,14 @@ def build_parser() -> argparse.ArgumentParser:
     preflight.add_argument("--source-timezone", required=True, help="Must be ftmo_mt5_gmt2_us_dst_v1")
     preflight.add_argument("--ticks-sha256", required=True, help="Expected tick file SHA-256")
     preflight.add_argument("--bars-sha256", required=True, help="Expected M1 file SHA-256")
+    bars = sub.add_parser("build-bars", help="Build causal FTMO bars from verified tick Parquet")
+    bars.add_argument("--ticks-dataset", required=True, help="Local verified FTMO tick dataset directory")
+    bars.add_argument("--expected-dataset-id", required=True, help="Expected parent tick dataset ID")
+    bars.add_argument("--ticks-sha256", required=True, help="Expected original tick CSV SHA-256")
+    bars.add_argument("--broker-m1", required=True, help="Local broker M1 CSV path")
+    bars.add_argument("--broker-m1-sha256", required=True, help="Expected broker M1 SHA-256")
+    bars.add_argument("--output", required=True, help="New local bars output directory")
+    bars.add_argument("--source-timezone", required=True, help="Must be ftmo_mt5_gmt2_us_dst_v1")
     validate = sub.add_parser("validate", help="Validate a local UTF-8 CSV fixture")
     validate.add_argument("--input", required=True, help="Local CSV fixture path")
     validate.add_argument("--calendar", required=True, help="Explicit synthetic calendar JSON")
@@ -78,8 +86,28 @@ def main(argv: Sequence[str] | None = None) -> int:
 
             sys.stdout.write(dumps_preflight(abort_report("CLI_INVALID")))
             return 2
+        if args_list and args_list[0] == "build-bars" and code not in (0, None):
+            from quantdata.bars.engine import abort_report as abort_bars
+            from quantdata.bars.engine import dumps_report as dumps_bars
+
+            sys.stdout.write(dumps_bars(abort_bars("CLI_INVALID")))
+            return 2
         return 2 if code not in (0, None) else 0
 
+    if args.command == "build-bars":
+        from quantdata.bars.engine import build_bars, dumps_report as dumps_bars
+
+        report, code = build_bars(
+            ticks_dataset=args.ticks_dataset,
+            expected_dataset_id=args.expected_dataset_id,
+            ticks_sha256=args.ticks_sha256,
+            broker_m1=args.broker_m1,
+            broker_m1_sha256=args.broker_m1_sha256,
+            output=args.output,
+            source_timezone=args.source_timezone,
+        )
+        sys.stdout.write(dumps_bars(report))
+        return code
     if args.command == "preflight-ftmo":
         from quantdata.ingest.preflight import dumps_report as dumps_preflight
         from quantdata.ingest.preflight import preflight_ftmo

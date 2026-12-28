@@ -503,3 +503,14 @@ No overlap or low match rate is a diagnostic, not validation of broker price bas
 Affected paths limited to `quantdata/src/quantdata/cli.py`, new W4 modules under `quantdata/src/quantdata/`, W4 tests, README and this workplan. Preserve W2 `ingest-ftmo` tick-only behavior, W3a semantics and old fixture CLI. No additional issue/PR or parallel cloud run. One focused review of §12 new operational choices only, no reopening approved §9.6/W1/W2/W3. One local implementation after targeted APPROVE, actual tests and exact-head independent review, then separate operator-only real derivation decision. Existing repair-budget rules still apply; no automatic extra repair/merge. R2, QuantLab, research eligibility and live trading remain separately gated.
 
 **W4 design repair 1 (2026-12-28):** owner-relayed targeted REQUEST CHANGES on `f8901a1f8381fafadcdda8f5f6b48befa2bfb3a8`: B1 external identity pins, B2 deterministic bar-only dataset identity, B3 full higher-frame tick counts and per-timeframe reconciliation, B4 explicit exit/outcome mapping. Only these blockers addressed; nonblocking observations recorded for later (explicit output-inside-input guard/test, coverage/gap field naming/types, spread-unit clarification, state-derived O/C comparison note). Existing immutability and quote-state constraints unchanged. No code/tests/real data run. Targeted re-review required on the exact new documentation head.
+
+### 12.2 Implementation status
+
+Design APPROVE on `8eac83594e1faf991abb631428af84701b0571e8`. Local fixture implementation adds `quantdata build-bars` only. Real derivation remains **NOT_RUN**.
+
+Fixture evidence, Windows/CPython 3.14.4, PyArrow 23.0.1:
+- Command: `python -m pytest quantdata/tests -q` then counted rerun `python -m pytest quantdata/tests --tb=short` → **99 passed in 14.96s** (90 previous + 9 W4 tests).
+- Representative multi-batch hour fixture: 62 source ticks, batch size 8; `technical_status=PASS`, exit 0; 60 M1 bars and 1 H1 bar; elapsed **0.296 s**; peak RSS **112,402,432 bytes**; peak disk **36,011 bytes**.
+- Output-inside-input, identity-pin mismatch, broker invalid/hash mismatch, NO_BARS, collision and interruption all abort without published output.
+
+W1/W2/W3 modules unchanged. R2, training, research eligibility and merge remain blocked.
