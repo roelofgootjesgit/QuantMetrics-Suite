@@ -521,3 +521,11 @@ Repair 1 fixture evidence, Windows/CPython 3.14.4, PyArrow 23.0.1:
 - Command: `python -m pytest quantdata/tests -q` then counted rerun `python -m pytest quantdata/tests --tb=short` → **103 passed in 15.88s** (99 previous + 4 W4 repair tests).
 - Representative multi-batch hour fixture: 62 source ticks, batch size 8; `technical_status=PASS`, exit 0; 60 M1 bars and 1 H1 bar; elapsed **0.294 s**; peak RSS **112,308,224 bytes**; peak disk **38,453 bytes**.
 - Foreign staging `keep.txt` preserved; malformed TICKVOL/SHA256SUMS/missing manifest checksum and NO_BARS abort with exit 2 and no new output.
+
+**W4 implementation repair 2 (2026-12-28):** remaining B3 integrity mapping and M15 OHLC coverage only, baseline `a430d1b9199f4a15ad1a1cea3abca18c12ed4fbb`. Invalid dataset metadata inside `_verify_tick_dataset` now aborts `INPUT_INTEGRITY`: non-UTF-8 or UTF-16 `SHA256SUMS`/manifest, JSON-list manifest root, non-integer `rejected`/`accepted`, and invalid or overlong checksum paths. Existing specific reason codes are unchanged. Unexpected non-integrity exceptions are not remapped inside verification. `abs_diff_max` is documented as the maximum, across overlapping windows, of the sum of absolute open/high/low/close differences for that candidate side. Real derivation remains **NOT_RUN**.
+
+Repair 2 fixture evidence, Windows/CPython 3.14.4, PyArrow 23.0.1:
+- Command: `python -m pytest quantdata/tests -q` then counted rerun `python -m pytest quantdata/tests --tb=short` → **111 passed in 16.94s** (103 previous + 8 Repair 2 tests).
+- Required regression tests, each PASS: `test_non_utf8_sha256sums_aborts_input_integrity`, `test_utf16_sha256sums_aborts_input_integrity`, `test_non_utf8_manifest_aborts_input_integrity`, `test_manifest_json_list_root_aborts_input_integrity`, `test_manifest_rejected_non_int_aborts_input_integrity`, `test_manifest_accepted_null_aborts_input_integrity`, `test_invalid_or_too_long_sha256sums_path_aborts_input_integrity`, `test_hand_calculated_m15_ohlc`. Targeted rerun: **8 passed in 3.06s**.
+- Each integrity abort asserts `INPUT_INTEGRITY`, exit 2, no published output, and unchanged preserved files including `keep.txt`.
+- Hand-calculated M15 UTC 01:00–01:15: bid 2000.10/2000.24/2000.10/2000.24, ask 2000.20/2000.34/2000.20/2000.34, `observed_m1_count=15`, four emitted M15 bars.

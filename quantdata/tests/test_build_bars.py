@@ -495,3 +495,160 @@ def test_low_match_rate_still_passes_and_gap_spread_fixture(tmp_path: Path) -> N
     quality = json.loads((output / "quality_report.json").read_text(encoding="utf-8"))
     assert quality["reconciliation"]["1m"]["missing_windows"] == 1
     assert quality["gap_reset_count"] == 0
+    assert any("abs_diff_max is the maximum" in note for note in report["comparison"]["notes"])
+
+
+def _assert_integrity_abort(dataset: Path, manifest: dict, broker: Path, output: Path, preserved: list[Path]) -> dict:
+    before = {path: path.read_bytes() for path in preserved if path.is_file()}
+    report, code = _run(dataset, manifest, broker, output)
+    assert code == 2
+    assert report["reason_codes"] == ["INPUT_INTEGRITY"]
+    assert report["technical_status"] == "ABORT"
+    assert not output.exists()
+    for path, payload in before.items():
+        assert path.exists()
+        assert path.read_bytes() == payload
+    return report
+
+
+def test_non_utf8_sha256sums_aborts_input_integrity(tmp_path: Path) -> None:
+    dataset, manifest = _dataset(tmp_path)
+    broker = _write_m1(tmp_path / "m1.csv", _hour_broker())
+    keep = tmp_path / "keep.txt"
+    keep.write_text("keep", encoding="utf-8")
+    (dataset / "SHA256SUMS").write_bytes(b"\xff\x80\xfe not-utf8\n")
+    _assert_integrity_abort(
+        dataset,
+        manifest,
+        broker,
+        tmp_path / "non-utf8-sums",
+        [keep, dataset / "dataset_manifest.json", dataset / "SHA256SUMS"],
+    )
+
+
+def test_utf16_sha256sums_aborts_input_integrity(tmp_path: Path) -> None:
+    dataset, manifest = _dataset(tmp_path)
+    broker = _write_m1(tmp_path / "m1.csv", _hour_broker())
+    keep = tmp_path / "keep.txt"
+    keep.write_text("keep", encoding="utf-8")
+    original = (dataset / "SHA256SUMS").read_text(encoding="utf-8")
+    (dataset / "SHA256SUMS").write_bytes(original.encode("utf-16"))
+    _assert_integrity_abort(
+        dataset,
+        manifest,
+        broker,
+        tmp_path / "utf16-sums",
+        [keep, dataset / "dataset_manifest.json", dataset / "SHA256SUMS"],
+    )
+
+
+def test_non_utf8_manifest_aborts_input_integrity(tmp_path: Path) -> None:
+    dataset, manifest = _dataset(tmp_path)
+    broker = _write_m1(tmp_path / "m1.csv", _hour_broker())
+    keep = tmp_path / "keep.txt"
+    keep.write_text("keep", encoding="utf-8")
+    (dataset / "dataset_manifest.json").write_bytes(b"\xff\xfe\x00\x80manifest")
+    _assert_integrity_abort(
+        dataset,
+        manifest,
+        broker,
+        tmp_path / "non-utf8-manifest",
+        [keep, dataset / "dataset_manifest.json", dataset / "SHA256SUMS"],
+    )
+
+
+def test_manifest_json_list_root_aborts_input_integrity(tmp_path: Path) -> None:
+    dataset, manifest = _dataset(tmp_path)
+    broker = _write_m1(tmp_path / "m1.csv", _hour_broker())
+    keep = tmp_path / "keep.txt"
+    keep.write_text("keep", encoding="utf-8")
+    (dataset / "dataset_manifest.json").write_text("[]\n", encoding="utf-8")
+    _assert_integrity_abort(
+        dataset,
+        manifest,
+        broker,
+        tmp_path / "list-manifest",
+        [keep, dataset / "dataset_manifest.json", dataset / "SHA256SUMS"],
+    )
+
+
+def test_manifest_rejected_non_int_aborts_input_integrity(tmp_path: Path) -> None:
+    dataset, manifest = _dataset(tmp_path)
+    broker = _write_m1(tmp_path / "m1.csv", _hour_broker())
+    keep = tmp_path / "keep.txt"
+    keep.write_text("keep", encoding="utf-8")
+    payload = json.loads((dataset / "dataset_manifest.json").read_text(encoding="utf-8"))
+    payload["rejected"] = "x"
+    (dataset / "dataset_manifest.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    _assert_integrity_abort(
+        dataset,
+        manifest,
+        broker,
+        tmp_path / "rejected-x",
+        [keep, dataset / "dataset_manifest.json", dataset / "SHA256SUMS"],
+    )
+
+
+def test_manifest_accepted_null_aborts_input_integrity(tmp_path: Path) -> None:
+    dataset, manifest = _dataset(tmp_path)
+    broker = _write_m1(tmp_path / "m1.csv", _hour_broker())
+    keep = tmp_path / "keep.txt"
+    keep.write_text("keep", encoding="utf-8")
+    payload = json.loads((dataset / "dataset_manifest.json").read_text(encoding="utf-8"))
+    payload["accepted"] = None
+    (dataset / "dataset_manifest.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    _assert_integrity_abort(
+        dataset,
+        manifest,
+        broker,
+        tmp_path / "accepted-null",
+        [keep, dataset / "dataset_manifest.json", dataset / "SHA256SUMS"],
+    )
+
+
+def test_invalid_or_too_long_sha256sums_path_aborts_input_integrity(tmp_path: Path) -> None:
+    dataset, manifest = _dataset(tmp_path)
+    broker = _write_m1(tmp_path / "m1.csv", _hour_broker())
+    keep = tmp_path / "keep.txt"
+    keep.write_text("keep", encoding="utf-8")
+    original = (dataset / "SHA256SUMS").read_text(encoding="utf-8")
+    digest = "ab" * 32
+    (dataset / "SHA256SUMS").write_text(original + f"{digest}  ../keep.txt\n", encoding="utf-8")
+    _assert_integrity_abort(
+        dataset,
+        manifest,
+        broker,
+        tmp_path / "escape-path",
+        [keep, dataset / "dataset_manifest.json", dataset / "SHA256SUMS"],
+    )
+    long_rel = "ticks/" + ("a" * 300) + ".parquet"
+    (dataset / "SHA256SUMS").write_text(original + f"{digest}  {long_rel}\n", encoding="utf-8")
+    _assert_integrity_abort(
+        dataset,
+        manifest,
+        broker,
+        tmp_path / "long-path",
+        [keep, dataset / "dataset_manifest.json", dataset / "SHA256SUMS"],
+    )
+
+
+def test_hand_calculated_m15_ohlc(tmp_path: Path) -> None:
+    dataset, manifest = _dataset(tmp_path)
+    broker = _write_m1(tmp_path / "m1.csv", _hour_broker())
+    output = tmp_path / "m15-out"
+    report, code = _run(dataset, manifest, broker, output)
+    assert code == 0
+    rows = pq.read_table(output / "bars" / "15m" / "2026-01-05.parquet").to_pylist()
+    first = rows[0]
+    # UTC 01:00-01:15 covers emitted M1 minutes 0-14: bid 2000.10..2000.24, ask 2000.20..2000.34.
+    assert first["ts_open_utc"].isoformat().startswith("2026-01-05T01:00:00")
+    assert str(first["bid_open"]) == "2000.10000"
+    assert str(first["bid_high"]) == "2000.24000"
+    assert str(first["bid_low"]) == "2000.10000"
+    assert str(first["bid_close"]) == "2000.24000"
+    assert str(first["ask_open"]) == "2000.20000"
+    assert str(first["ask_high"]) == "2000.34000"
+    assert str(first["ask_low"]) == "2000.20000"
+    assert str(first["ask_close"]) == "2000.34000"
+    assert first["observed_m1_count"] == 15
+    assert report["reconciliation"]["15m"]["emitted_bars"] == 4

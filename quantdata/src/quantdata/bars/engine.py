@@ -29,6 +29,8 @@ from quantdata.ingest.writer import arrow_schema
 
 DIGEST_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 PROGRESS_EVERY_ROWS = 100_000
+MAX_DATASET_RELPATH = 240
+UTF16_BOMS = (b"\xff\xfe", b"\xfe\xff")
 
 
 class BuildAbort(Exception):
@@ -335,28 +337,80 @@ def _bar_record(timeframe: str, open_ts: datetime, close_ts: datetime, window: M
     return record
 
 
+def _read_utf8(path: Path) -> str:
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        raise BuildAbort(reasons.INPUT_INTEGRITY) from exc
+    if raw.startswith(UTF16_BOMS):
+        raise BuildAbort(reasons.INPUT_INTEGRITY)
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise BuildAbort(reasons.INPUT_INTEGRITY) from exc
+    if "\x00" in text:
+        raise BuildAbort(reasons.INPUT_INTEGRITY)
+    return text
+
+
 def _read_json(path: Path) -> dict[str, Any]:
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        payload = json.loads(_read_utf8(path))
+    except json.JSONDecodeError as exc:
         raise BuildAbort(reasons.INPUT_INTEGRITY) from exc
+    if not isinstance(payload, dict):
+        raise BuildAbort(reasons.INPUT_INTEGRITY)
+    return payload
+
+
+def _manifest_int(manifest: dict[str, Any], key: str) -> int:
+    if key not in manifest:
+        raise BuildAbort(reasons.INPUT_INTEGRITY)
+    value = manifest[key]
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise BuildAbort(reasons.INPUT_INTEGRITY)
+    return value
+
+
+def _dataset_target(dataset: Path, rel: str) -> Path:
+    if not rel or "\x00" in rel or len(rel) > MAX_DATASET_RELPATH:
+        raise BuildAbort(reasons.INPUT_INTEGRITY)
+    candidate = Path(rel)
+    if candidate.is_absolute() or ".." in candidate.parts:
+        raise BuildAbort(reasons.INPUT_INTEGRITY)
+    try:
+        target = (dataset / rel).resolve()
+        target.relative_to(dataset.resolve())
+    except (OSError, ValueError) as exc:
+        raise BuildAbort(reasons.INPUT_INTEGRITY) from exc
+    return target
 
 
 def _verify_tick_dataset(dataset: Path, expected_dataset_id: str, ticks_sha256: str) -> dict[str, Any]:
-    if not dataset.exists() or not dataset.is_dir():
+    try:
+        dataset_is_dir = dataset.exists() and dataset.is_dir()
+    except OSError as exc:
+        raise BuildAbort(reasons.INPUT_INTEGRITY) from exc
+    if not dataset_is_dir:
         raise BuildAbort(reasons.INPUT_MISSING)
     manifest_path = dataset / "dataset_manifest.json"
     sums_path = dataset / "SHA256SUMS"
-    if not manifest_path.is_file() or not sums_path.is_file():
+    try:
+        manifest_ok = manifest_path.is_file()
+        sums_ok = sums_path.is_file()
+    except OSError as exc:
+        raise BuildAbort(reasons.INPUT_INTEGRITY) from exc
+    if not manifest_ok or not sums_ok:
         raise BuildAbort(reasons.INPUT_INTEGRITY)
     manifest = _read_json(manifest_path)
     if manifest.get("source_id") != SOURCE_ID or manifest.get("timezone_contract") != TIMEZONE_CONTRACT:
         raise BuildAbort(reasons.INPUT_INTEGRITY)
     if manifest.get("schema") != SOURCE_ID:
         raise BuildAbort(reasons.INPUT_INTEGRITY)
-    if int(manifest.get("rejected", -1)) != 0:
-        raise BuildAbort(reasons.INPUT_INTEGRITY)
-    if int(manifest.get("accepted", -1)) != int(manifest.get("source_rows", -2)):
+    rejected = _manifest_int(manifest, "rejected")
+    accepted = _manifest_int(manifest, "accepted")
+    source_rows = _manifest_int(manifest, "source_rows")
+    if rejected != 0 or accepted != source_rows:
         raise BuildAbort(reasons.INPUT_INTEGRITY)
     if str(manifest.get("source_sha256", "")).lower() != ticks_sha256.lower():
         raise BuildAbort(reasons.INPUT_INTEGRITY)
@@ -364,10 +418,7 @@ def _verify_tick_dataset(dataset: Path, expected_dataset_id: str, ticks_sha256: 
         raise BuildAbort(reasons.INPUT_INTEGRITY)
 
     listed: dict[str, str] = {}
-    try:
-        sum_lines = sums_path.read_text(encoding="utf-8").splitlines()
-    except OSError as exc:
-        raise BuildAbort(reasons.INPUT_INTEGRITY) from exc
+    sum_lines = _read_utf8(sums_path).splitlines()
     for line in sum_lines:
         if not line.strip():
             continue
@@ -377,15 +428,35 @@ def _verify_tick_dataset(dataset: Path, expected_dataset_id: str, ticks_sha256: 
         if not DIGEST_RE.fullmatch(digest) or not rel or rel in listed:
             raise BuildAbort(reasons.INPUT_INTEGRITY)
         listed[rel] = digest.lower()
-        target = dataset / rel
-        if not target.is_file() or sha256_file(target).lower() != digest.lower():
+        target = _dataset_target(dataset, rel)
+        try:
+            target_ok = target.is_file()
+            target_digest = sha256_file(target).lower() if target_ok else ""
+        except OSError as exc:
+            raise BuildAbort(reasons.INPUT_INTEGRITY) from exc
+        if not target_ok or target_digest != digest.lower():
             raise BuildAbort(reasons.INPUT_INTEGRITY)
     if "dataset_manifest.json" not in listed:
         raise BuildAbort(reasons.INPUT_INTEGRITY)
-    if listed["dataset_manifest.json"] != sha256_file(manifest_path).lower():
+    try:
+        manifest_digest = sha256_file(manifest_path).lower()
+    except OSError as exc:
+        raise BuildAbort(reasons.INPUT_INTEGRITY) from exc
+    if listed["dataset_manifest.json"] != manifest_digest:
         raise BuildAbort(reasons.INPUT_INTEGRITY)
 
-    tick_files = [item for item in manifest.get("files", []) if str(item.get("path", "")).startswith("ticks/")]
+    files = manifest.get("files")
+    if not isinstance(files, list):
+        raise BuildAbort(reasons.INPUT_INTEGRITY)
+    tick_files = []
+    for item in files:
+        if not isinstance(item, dict):
+            raise BuildAbort(reasons.INPUT_INTEGRITY)
+        path_value = item.get("path")
+        if not isinstance(path_value, str):
+            raise BuildAbort(reasons.INPUT_INTEGRITY)
+        if path_value.startswith("ticks/"):
+            tick_files.append(item)
     if not tick_files:
         raise BuildAbort(reasons.INPUT_INTEGRITY)
     recomputed_files = []
@@ -394,34 +465,55 @@ def _verify_tick_dataset(dataset: Path, expected_dataset_id: str, ticks_sha256: 
 
     expected_schema = arrow_schema()
     for item in sorted(tick_files, key=lambda row: row["path"]):
-        path = dataset / item["path"]
-        if not path.is_file():
+        path = _dataset_target(dataset, item["path"])
+        try:
+            if not path.is_file():
+                raise BuildAbort(reasons.INPUT_INTEGRITY)
+            digest = sha256_file(path)
+            size = path.stat().st_size
+            parquet = pq.ParquetFile(path)
+            rows = parquet.metadata.num_rows
+            schema = parquet.schema_arrow
+        except BuildAbort:
+            raise
+        except (OSError, ValueError, TypeError) as exc:
+            raise BuildAbort(reasons.INPUT_INTEGRITY) from exc
+        except Exception as exc:
+            # pyarrow read failures are input integrity, not programming errors.
+            if type(exc).__module__.startswith("pyarrow"):
+                raise BuildAbort(reasons.INPUT_INTEGRITY) from exc
+            raise
+        expected_bytes = item.get("bytes")
+        expected_rows = item.get("rows")
+        if isinstance(expected_bytes, bool) or not isinstance(expected_bytes, int):
             raise BuildAbort(reasons.INPUT_INTEGRITY)
-        digest = sha256_file(path)
-        size = path.stat().st_size
-        if digest != item.get("sha256") or size != int(item.get("bytes", -1)):
+        if isinstance(expected_rows, bool) or not isinstance(expected_rows, int):
+            raise BuildAbort(reasons.INPUT_INTEGRITY)
+        if digest != item.get("sha256") or size != expected_bytes:
             raise BuildAbort(reasons.INPUT_INTEGRITY)
         if listed.get(item["path"], "") != digest.lower():
             raise BuildAbort(reasons.INPUT_INTEGRITY)
-        parquet = pq.ParquetFile(path)
-        rows = parquet.metadata.num_rows
-        if rows != int(item.get("rows", -1)):
+        if rows != expected_rows:
             raise BuildAbort(reasons.INPUT_INTEGRITY)
-        if parquet.schema_arrow != expected_schema:
+        if schema != expected_schema:
             raise BuildAbort(reasons.INPUT_INTEGRITY)
         footer_rows += rows
         recomputed_files.append({"path": item["path"], "sha256": digest})
-    if footer_rows != int(manifest["accepted"]):
+    if footer_rows != accepted:
         raise BuildAbort(reasons.INPUT_INTEGRITY)
     recomputed_id = _canonical_dataset_id(recomputed_files)
     if recomputed_id.lower() != expected_dataset_id.lower():
         raise BuildAbort(reasons.INPUT_INTEGRITY)
+    try:
+        manifest_sha256 = sha256_file(manifest_path)
+    except OSError as exc:
+        raise BuildAbort(reasons.INPUT_INTEGRITY) from exc
     return {
         "manifest": manifest,
-        "manifest_sha256": sha256_file(manifest_path),
+        "manifest_sha256": manifest_sha256,
         "dataset_id": recomputed_id,
-        "tick_files": [dataset / item["path"] for item in sorted(tick_files, key=lambda row: row["path"])],
-        "accepted": int(manifest["accepted"]),
+        "tick_files": [_dataset_target(dataset, item["path"]) for item in sorted(tick_files, key=lambda row: row["path"])],
+        "accepted": accepted,
     }
 
 
@@ -672,6 +764,7 @@ def _compare_overlap(staging: Path, broker_path: Path, batch_size: int) -> dict[
             "Broker M1 price basis is unconfirmed; numeric comparison is diagnostic only.",
             "Broker SPREAD units and convention are unconfirmed; no converted match rate is reported.",
             "Comparison uses exact UTC window opens only; no nearest-join or forward-fill.",
+            "abs_diff_max is the maximum, across overlapping windows, of the sum of absolute open, high, low and close differences for that candidate side. abs_diff_sum is the sum of those per-window OHLC absolute-difference totals.",
         ],
     }
 
