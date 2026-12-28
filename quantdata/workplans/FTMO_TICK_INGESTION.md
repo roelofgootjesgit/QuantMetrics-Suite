@@ -529,3 +529,9 @@ Repair 2 fixture evidence, Windows/CPython 3.14.4, PyArrow 23.0.1:
 - Required regression tests, each PASS: `test_non_utf8_sha256sums_aborts_input_integrity`, `test_utf16_sha256sums_aborts_input_integrity`, `test_non_utf8_manifest_aborts_input_integrity`, `test_manifest_json_list_root_aborts_input_integrity`, `test_manifest_rejected_non_int_aborts_input_integrity`, `test_manifest_accepted_null_aborts_input_integrity`, `test_invalid_or_too_long_sha256sums_path_aborts_input_integrity`, `test_hand_calculated_m15_ohlc`. Targeted rerun: **8 passed in 3.06s**.
 - Each integrity abort asserts `INPUT_INTEGRITY`, exit 2, no published output, and unchanged preserved files including `keep.txt`.
 - Hand-calculated M15 UTC 01:00–01:15: bid 2000.10/2000.24/2000.10/2000.24, ask 2000.20/2000.34/2000.20/2000.34, `observed_m1_count=15`, four emitted M15 bars.
+
+**W4 implementation repair 3 (2026-12-28):** owner-authorized one-time exception for the remaining B3 defect only, baseline `1009c9cb39f89b7d1b29ea1f83103c26cbf0ab07`. `_read_json` now maps `json.loads()` `ValueError`, including integer digit-limit failures, to `INPUT_INTEGRITY`. Unexpected programming-failure handling elsewhere is unchanged. Real derivation remains **NOT_RUN**.
+
+Repair 3 fixture evidence, Windows/CPython 3.14.4, PyArrow 23.0.1:
+- Command: `python -m pytest quantdata/tests -q` then counted rerun `python -m pytest quantdata/tests --tb=short` → **112 passed in 16.78s** (111 previous + 1 Repair 3 test).
+- `test_manifest_5000_digit_integer_aborts_input_integrity`: PASS. A synthetic manifest with a 5000-digit integer aborts `INPUT_INTEGRITY`, exit 2, publishes no output, and leaves existing files including `keep.txt` unchanged. Targeted rerun: **1 passed in 1.85s**.

@@ -356,7 +356,7 @@ def _read_utf8(path: Path) -> str:
 def _read_json(path: Path) -> dict[str, Any]:
     try:
         payload = json.loads(_read_utf8(path))
-    except json.JSONDecodeError as exc:
+    except (json.JSONDecodeError, ValueError) as exc:
         raise BuildAbort(reasons.INPUT_INTEGRITY) from exc
     if not isinstance(payload, dict):
         raise BuildAbort(reasons.INPUT_INTEGRITY)

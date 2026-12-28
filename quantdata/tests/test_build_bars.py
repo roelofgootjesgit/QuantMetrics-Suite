@@ -652,3 +652,22 @@ def test_hand_calculated_m15_ohlc(tmp_path: Path) -> None:
     assert str(first["ask_close"]) == "2000.34000"
     assert first["observed_m1_count"] == 15
     assert report["reconciliation"]["15m"]["emitted_bars"] == 4
+
+
+def test_manifest_5000_digit_integer_aborts_input_integrity(tmp_path: Path) -> None:
+    dataset, manifest = _dataset(tmp_path)
+    broker = _write_m1(tmp_path / "m1.csv", _hour_broker())
+    keep = tmp_path / "keep.txt"
+    keep.write_text("keep", encoding="utf-8")
+    huge = "1" + ("0" * 4999)
+    (dataset / "dataset_manifest.json").write_text(
+        '{"accepted": ' + huge + "}\n",
+        encoding="utf-8",
+    )
+    _assert_integrity_abort(
+        dataset,
+        manifest,
+        broker,
+        tmp_path / "huge-int-manifest",
+        [keep, dataset / "dataset_manifest.json", dataset / "SHA256SUMS"],
+    )
