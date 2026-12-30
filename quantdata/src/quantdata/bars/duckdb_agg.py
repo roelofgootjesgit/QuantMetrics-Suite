@@ -62,12 +62,23 @@ def require_duckdb() -> str:
     return duckdb.__version__
 
 
+def _caused_by_interrupt(exc: BaseException) -> bool:
+    seen: set[int] = set()
+    current: BaseException | None = exc
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if isinstance(current, KeyboardInterrupt) or type(current).__name__ == "InterruptException":
+            return True
+        current = current.__cause__
+    return False
+
+
 def classify_runtime_error(exc: BaseException) -> str:
     name = type(exc).__name__
     module = type(exc).__module__
     if isinstance(exc, MemoryError) or name == "OutOfMemoryException":
         return reasons.MEMORY_EXHAUSTED
-    if isinstance(exc, KeyboardInterrupt) or name == "InterruptException":
+    if _caused_by_interrupt(exc):
         return reasons.RUN_INTERRUPTED
     if isinstance(exc, OSError) and getattr(exc, "errno", None) in _DISK_ERRNOS:
         return reasons.DISK_IO_ERROR

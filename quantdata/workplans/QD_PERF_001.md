@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-28 · **Issue:** #199 · **Related:** #197 / merged PR #198  
 **Impact:** high (market data integrity / point-in-time semantics)  
-**Status:** IMPLEMENTATION READY FOR INDEPENDENT REVIEW — synthetic fixtures only. Real-data rerun not started.
+**Status:** FINAL B2 REPAIR READY FOR INDEPENDENT DELTA REVIEW — synthetic fixtures only. Real-data rerun not started.
 
 ## 1. Owner direction and incident
 
@@ -121,3 +121,12 @@ Isolated synthetic benchmark on the operator machine, cap 120s:
 | 250,000 | DuckDB | e2e | 10.746s, 10.964s, 10.895s PASS | ~150 MB |
 
 W4 end-to-end hashes at 100,000 and 250,000 were not produced because those runs hit the 120-second cap. Completed DuckDB runs stayed well below 1 GiB RSS. Fixture-level W4 byte parity remains the exact-output gate. Real ticks were not opened. Independent review of B1–B5 is still required.
+
+## 9. Repair round 2 — B2 interrupt classification
+
+Baseline: `7997c3a8fc36498a476c15db98caa35fb071f617`. Owner authorized one final bounded B2 repair and separate treatment of the CI workflow change. B1, B3, B4, and B5 are unchanged.
+
+- DuckDB 1.4.5 on Linux raises `RuntimeError("Query interrupted")` with `KeyboardInterrupt` as `__cause__` when a query receives SIGINT. Classification now walks that cause chain and reports `RUN_INTERRUPTED`. A `RuntimeError` without an interrupt cause remains `ENGINE_ERROR`.
+- A Linux subprocess regression test sends a real SIGINT during a DuckDB query and requires `RUN_INTERRUPTED`.
+- Existing memory, disk, engine, input-integrity, and forced-failure classifications stay in place.
+- `.github/workflows/ci.yml` is restored exactly to `main`. The path-policy checker is unchanged. Automated GitHub CI still does not run QuantData tests; that coverage gap is reported separately.

@@ -4,14 +4,20 @@ from __future__ import annotations
 
 import hashlib
 import json
+import select
+import signal
+import subprocess
+import sys
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.parquet as pq
+import pytest
 
 from quantdata.bars.columnar import scan_bounds_vectorized
-from quantdata.bars.duckdb_agg import aggregate_m1, validate_canonical_ticks
+from quantdata.bars.duckdb_agg import aggregate_m1, classify_runtime_error, validate_canonical_ticks
 from quantdata.bars.engine import BuildAbort, _canonical_dataset_id, build_bars
 from quantdata.bars.engine_w4 import _scan_bounds, build_bars_w4
 from quantdata.ingest.contract import TICK_HEADER_LINE, TIMEZONE_CONTRACT
@@ -327,6 +333,95 @@ def test_forced_duckdb_failures_are_classified(tmp_path: Path, monkeypatch) -> N
         assert report["reason_codes"] == [code]
         assert report["reason_codes"] != ["INPUT_INTEGRITY"]
         assert not (tmp_path / f"fail-{index}").exists()
+
+
+def test_interrupt_cause_is_run_interrupted_without_blanket_runtimeerror() -> None:
+    interrupted = RuntimeError("Query interrupted")
+    interrupted.__cause__ = KeyboardInterrupt()
+    assert classify_runtime_error(interrupted) == "RUN_INTERRUPTED"
+    assert classify_runtime_error(RuntimeError("Query interrupted")) == "ENGINE_ERROR"
+    assert classify_runtime_error(RuntimeError("unrelated engine failure")) == "ENGINE_ERROR"
+    nested = RuntimeError("wrapper")
+    nested.__cause__ = interrupted
+    assert classify_runtime_error(nested) == "RUN_INTERRUPTED"
+
+
+def test_linux_sigint_during_duckdb_query_reports_run_interrupted(tmp_path: Path) -> None:
+    if sys.platform != "linux":
+        pytest.skip("real DuckDB SIGINT regression is specified for Linux")
+
+    child = tmp_path / "duckdb_sigint_child.py"
+    child.write_text(
+        "\n".join(
+            [
+                "import json",
+                "import sys",
+                "from pathlib import Path",
+                "from quantdata.bars.duckdb_agg import _connect, raise_classified",
+                "from quantdata.bars.engine import BuildAbort",
+                "",
+                "con = _connect(1, Path(sys.argv[1]))",
+                "try:",
+                "    print('READY', flush=True)",
+                "    try:",
+                "        con.execute(",
+                "            'SELECT sum(sin(CAST(i AS DOUBLE))) FROM range(100000000000) AS t(i)'",
+                "        ).fetchall()",
+                "        print(json.dumps({'reason': 'COMPLETED'}), flush=True)",
+                "    except Exception as exc:",
+                "        payload = {",
+                "            'exc_type': type(exc).__name__,",
+                "            'cause_type': None if exc.__cause__ is None else type(exc.__cause__).__name__,",
+                "        }",
+                "        try:",
+                "            raise_classified(exc)",
+                "        except BuildAbort as abort:",
+                "            payload['reason'] = abort.code",
+                "            print(json.dumps(payload), flush=True)",
+                "finally:",
+                "    con.close()",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    proc = subprocess.Popen(
+        [sys.executable, str(child), str(tmp_path / "duckdb-tmp")],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        deadline = time.monotonic() + 10
+        ready = ""
+        while time.monotonic() < deadline:
+            if proc.stdout is None:
+                break
+            remaining = max(0.0, deadline - time.monotonic())
+            readable, _, _ = select.select([proc.stdout], [], [], remaining)
+            if not readable:
+                break
+            line = proc.stdout.readline()
+            if line.strip() == "READY":
+                ready = line
+                break
+            if proc.poll() is not None:
+                break
+        assert ready.strip() == "READY", proc.stderr.read() if proc.stderr is not None else "child exited before READY"
+        time.sleep(0.4)
+        assert proc.poll() is None, "DuckDB query finished before SIGINT"
+        proc.send_signal(signal.SIGINT)
+        stdout, stderr = proc.communicate(timeout=15)
+    except Exception:
+        proc.kill()
+        proc.communicate()
+        raise
+    lines = [line for line in stdout.splitlines() if line.strip()]
+    assert lines, stderr
+    payload = json.loads(lines[-1])
+    assert payload["reason"] == "RUN_INTERRUPTED", payload
+    assert payload["exc_type"] == "RuntimeError", payload
+    assert payload["cause_type"] == "KeyboardInterrupt", payload
 
 
 def test_duckdb_memory_limit_and_temp_directory(tmp_path: Path) -> None:
