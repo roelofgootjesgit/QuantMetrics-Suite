@@ -28,3 +28,7 @@ After a stop, report the mismatch and wait for an owner decision.
 An issue comment the start job writes before a Cursor create request.
 It identifies the task and the full base SHA.
 An ambiguous start is not retried automatically: the lock remains, and intake is not repeated when that task and base SHA are already locked.
+
+## Manual budget stop
+
+The owner's manual usage halt for the controlled agent loop. Review Cursor Usage & Billing daily and after every run, recording included versus on-demand usage and actual spend if shown. The verified account-level monthly cap divided by 30 is a daily planning reference; keep the amount in billing settings, not this glossary. Stop starting runs for the day if that reference is exceeded, unexpected on-demand usage appears, or usage cannot be checked. This is monitoring, not a hard per-run cap: a single run may exceed the reference before review.
