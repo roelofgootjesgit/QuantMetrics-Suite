@@ -12,6 +12,8 @@ Each task states objective, why, sources, affected files, exclusions, acceptance
 ## Research and modules
 Preserve quantbuild, quantbridge, quantlog, quantanalytics, quantresearch and quantmetrics_os boundaries while auditing real implementation. Use existing quantresearch registration where applicable. Timestamp provenance, chronological validation, cost realism, baseline, multiple-testing and negative-result logging are mandatory for empirical claims. All FTMO conditions require official provider/product/date evidence. Treat legacy performance claims as UNVERIFIED_LEGACY.
 
+Exploratory research on development data requires no per-experiment preregistration or external review within the approved research framework. All variants must be logged locally.or vps. Confirmatory research requires a frozen specification and independent holdout validation. External data conditions and existing safety rules remain applicable.
+
 ## Research decision and SIE scope
 Research verdicts are `GO_RESEARCH`, `REVISE`, `REJECT` or `BLOCKED` and never authorize a paid challenge. Do not use OHLC midprice as executable bid/ask; document intrabar stop/drawdown ambiguity. Test a null baseline and a simple interpretable baseline before ML. Verify DST and fail/pass transitions for propfirm rule engines.
 
