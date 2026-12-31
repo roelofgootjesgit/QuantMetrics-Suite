@@ -13,11 +13,11 @@ The pilot does not enable automatic merge, live trading, paid challenges, broker
 
 ## 2. Current enforcement and prerequisites
 
-The active `protect-main` ruleset currently requires a PR, the strict `test-and-demo` check, resolved review threads, and blocks branch deletion and force-push. It has **zero required approving reviews** and no bypass actors. Therefore a writer who can merge may merge when the checks and thread rules pass; “agents never merge” would currently be a process instruction, not a technical barrier.
+The current `protect-main` ruleset requires one approving review and permits repository-admin bypass for pull requests only. A proposed solo-documentation route is described below. Keep the existing rules until the ownership file is on `main` and the owner has verified the replacement settings.
 
 Before any agent workflow is enabled:
 
-1. Configure and verify at least one required human approval on `protect-main`; ensure agent apps cannot satisfy the human review requirement or bypass the ruleset.
+1. Verify the selected `protect-main` approval route. The standard route requires an independent human approval. For the narrowly scoped solo-documentation route, require code-owner review for owned files and keep required checks, PR-only changes and resolved threads. No agent may be a bypass actor or merge. Verify actual app permissions.
 2. Keep the owner as the only actor who authorizes the merge. Verify the bot/app's actual merge permissions rather than relying on prompt text.
 3. Update stale branch-protection statements in `AGENTS.md` and `.cursor/rules/propfirm-alpha.mdc` in a separate reviewed documentation change.
 4. Set explicit least-privilege `permissions:` in each workflow. The current `.github/workflows/ci.yml` has no explicit permissions block; repository-default token permissions must not be assumed.
@@ -25,7 +25,7 @@ Before any agent workflow is enabled:
 
 6. Add a hard-deny path policy for every agent-authored PR: reject any changed path under `.github/**` and any agent instruction/configuration path, including `AGENTS.md`, `AGENTS.*`, `.cursor/**`, `.claude/**`, `.codex/**`, `.windsurf/**`, and root agent instruction files such as `CLAUDE.md`, `CODEX.md`, and `GEMINI.md`. This denylist is independent of `allowed_paths`; an allowlist must never override it. Changes to the denylist or policy checker require a separate non-agent-authored, owner-reviewed PR.
 7. Run the path-policy check using trusted workflow and checker code checked out from the PR base SHA. Compare the base-to-head changed paths, but never execute the checker or read its policy from the PR head. Read the owner-authorized task manifest from the base SHA as well; fail closed if the base checkout, task manifest, or comparison cannot be verified.
-8. Define the merge path when the PR author is the owner: the owner cannot approve their own PR. Prefer approval from a different authorized human. If no such reviewer is available, a designated repository admin may use a ruleset bypass configured **for pull requests only**—never direct push—after CI is green and the independent review artifact is APPROVE for the exact current head SHA. Record the bypass and rationale in the PR. No bot or agent may be a bypass actor. Verify the actual ruleset behavior before enabling automation.
+8. The owner authorizes every merge. A proposed solo route is limited to clarifying approved material in the existing regular file `docs/agent-loop/pilot-glossary.md`. Exclude renames, deletions, mode changes, symlinks, mixed changes, unverified provenance and changes to policy, risk, trading, security or operating instructions. The owner checks the exact final diff and advisory review/triage evidence. CODEOWNERS cannot enforce content or file mode. Do not lower the general approval count until a separate owner-authored, independently reviewed, trusted required check enforces the route, fails closed on missing metadata, and the owner has verified protected and eligible cases. Keep the existing rules until then. Other changes retain code-owner approval or, for an owner-authored protected PR, the existing PR-only bypass with independent exact-head APPROVE, green checks and a prior rationale. No direct-push or bot bypass. Agent non-merging is also a procedural rule until actual credentials and permissions are verified. This PR itself follows the protected route.
 
 These repository settings and files are **not changed by this SPEC/PLAN**.
 
@@ -69,7 +69,7 @@ Persist and check these keys before starting work. Use per-PR concurrency with c
    - `REQUEST CHANGES`: GPT may draft a repair task; owner must review and set it READY.
    - `BLOCK`, stale SHA, missing evidence, or scope expansion: stop.
    - `APPROVE`: move to `OWNER_DECISION`; never merge automatically.
-8. **Owner merge:** immediately before merge, owner checks that current head still equals the reviewed SHA, required CI is green, the required human approval is present, and no unresolved review threads remain.
+8. **Owner merge:** immediately before merge, verify the current head matches the review and triage evidence, required CI is green, threads are resolved, and the applicable approval route in §2 item 8 is satisfied. The owner makes the merge decision.
 
 Comments are editable: triage must check the expected author, task/SHA marker, and that the comment has not been edited since creation; a malformed or changed artifact is `BLOCKED`. Do not use a result or review written into the code PR branch because that would change the head SHA being reviewed.
 
@@ -126,7 +126,7 @@ Only after Phase A passes, use `PROP-01-RULEBOOK-AUDIT` as the second task. It i
 3. The Claude job checks out and verifies `pull_request.head.sha`; it cannot silently review a merge commit or different SHA.
 4. GPT blocks if result/review/current-head SHAs differ, if CI is missing/failed, or if the artifact author/marker is invalid.
 5. The base-SHA path-policy checker rejects diffs outside `allowed_paths` and unconditionally rejects `.github/**` and agent configuration/instruction paths; the checker and policy come from the base branch.
-6. A bot or agent cannot merge or bypass rules. Owner-authored PRs use another authorized human approval, or a verified PR-only admin bypass with green CI, exact-SHA independent APPROVE evidence, and a recorded rationale; direct-push bypass is unavailable.
+6. A bot or agent cannot merge or bypass rules. Owner-authored PRs follow §2 item 8. Solo-documentation eligibility is limited to the explicit paths and non-normative changes; other PRs retain code-owner review or the documented PR-only exception.
 7. `REQUEST CHANGES` produces only a proposed repair task; owner must set it READY. A third repair is always blocked.
 8. `BLOCK`, timeout, stop label, closed PR, malformed verdict, conflicting reviews, and budget exhaustion stop the workflow.
 9. The dry-run task is an in-repository trivial docs change with no external sources; PROP-01 is second.
