@@ -802,6 +802,7 @@ def build_bars(
     output: str,
     source_timezone: str,
     batch_size: int = DEFAULT_BATCH_SIZE,
+    threads: int = 1,
 ) -> tuple[dict[str, Any], int]:
     started = time.perf_counter()
     staging: Path | None = None
@@ -831,7 +832,18 @@ def build_bars(
         for _ in iter_broker_m1(broker_path):
             broker_rows += 1
 
-        first_utc, last_utc, source_rows = _scan_bounds(verified["tick_files"], batch_size, started)
+        from quantdata.bars.columnar import scan_bounds_vectorized
+        from quantdata.bars.duckdb_agg import (
+            DUCKDB_MEMORY_LIMIT,
+            aggregate_m1,
+            require_duckdb,
+            validate_canonical_ticks,
+        )
+
+        duckdb_version = require_duckdb()
+        if threads < 1:
+            raise BuildAbort(reasons.CLI_INVALID)
+        first_utc, last_utc, source_rows = scan_bounds_vectorized(verified["tick_files"], batch_size, started)
         if source_rows != verified["accepted"]:
             raise BuildAbort(reasons.INPUT_INTEGRITY)
 
@@ -840,9 +852,9 @@ def build_bars(
             raise BuildAbort(reasons.OUTPUT_EXISTS)
         staging_path.mkdir(parents=True)
         staging = staging_path
+        duckdb_temp = staging / "duckdb-tmp"
         writers = {name: DayBarWriter(staging, name) for name, _ in TIMEFRAMES}
         recon = {name: _empty_recon() for name, _ in TIMEFRAMES}
-        minute: MinuteWindow | None = None
         highers: dict[str, HigherWindow | None] = {name: None for name, minutes in TIMEFRAMES if minutes > 1}
         previous_opens: dict[str, datetime | None] = {name: None for name, _ in TIMEFRAMES}
         processed = 0
@@ -870,10 +882,29 @@ def build_bars(
                 _note_emitted(recon[name], window.open_ts, window.close_ts)
             highers[name] = None
 
-        def close_minute() -> None:
-            nonlocal minute
-            if minute is None:
-                return
+        def minute_from_summary(summary: dict[str, Any]) -> MinuteWindow:
+            minute = MinuteWindow(summary["open_ts"])
+            minute.tick_count = summary["tick_count"]
+            minute.valid_tick_count = summary["valid_tick_count"]
+            minute.partial_tick_count = summary["partial_tick_count"]
+            minute.gap_reset_count = summary["gap_reset_count"]
+            if summary["valid_tick_count"]:
+                minute.bid.open = summary["bid_open"]
+                minute.bid.high = summary["bid_high"]
+                minute.bid.low = summary["bid_low"]
+                minute.bid.close = summary["bid_close"]
+                minute.ask.open = summary["ask_open"]
+                minute.ask.high = summary["ask_high"]
+                minute.ask.low = summary["ask_low"]
+                minute.ask.close = summary["ask_close"]
+                minute.mid.open = summary["mid_open"]
+                minute.mid.high = summary["mid_high"]
+                minute.mid.low = summary["mid_low"]
+                minute.mid.close = summary["mid_close"]
+            return minute
+
+        def close_minute_summary(summary: dict[str, Any]) -> None:
+            minute = minute_from_summary(summary)
             emitted = None
             recon["1m"]["missing_windows"] += _missing_between(
                 previous_opens["1m"], minute.open_ts, 1, first_utc, last_utc
@@ -900,29 +931,34 @@ def build_bars(
                 if current is None or current.open_ts != open_ts:
                     close_higher(name)
                     highers[name] = HigherWindow(name, span, open_ts)
-                # Edge M1 windows still contribute source rows to the higher window.
                 highers[name].add_minute(minute, emitted)
-            minute = None
 
-        for row in _iter_ticks(verified["tick_files"], batch_size):
-            processed += 1
-            open_ts = _floor_window(row["ts_utc"], 1)
-            if minute is None:
-                minute = MinuteWindow(open_ts)
-            elif open_ts != minute.open_ts:
-                close_minute()
-                minute = MinuteWindow(open_ts)
-            minute.add(row)
-            if row.get("state_reset"):
-                gap_resets += 1
-            if processed % PROGRESS_EVERY_ROWS == 0:
-                _progress("ticks-bars", processed, started)
-        close_minute()
+        for path in verified["tick_files"]:
+            gap_resets += validate_canonical_ticks(
+                [path],
+                threads=threads,
+                temp_directory=duckdb_temp,
+                memory_limit=DUCKDB_MEMORY_LIMIT,
+            )
+            for summary in aggregate_m1(
+                [path],
+                threads=threads,
+                temp_directory=duckdb_temp,
+                memory_limit=DUCKDB_MEMORY_LIMIT,
+            ):
+                processed += summary["tick_count"]
+                close_minute_summary(summary)
+                if processed % PROGRESS_EVERY_ROWS == 0:
+                    _progress("ticks-bars", processed, started)
         for name, span in TIMEFRAMES:
             if span > 1:
                 close_higher(name)
+        if processed != source_rows:
+            raise BuildAbort(reasons.INPUT_INTEGRITY)
         for writer in writers.values():
             writer.close()
+        if duckdb_temp.exists():
+            shutil.rmtree(duckdb_temp, ignore_errors=True)
         _progress("ticks-bars", processed, started)
 
         for name, _ in TIMEFRAMES:
@@ -993,7 +1029,10 @@ def build_bars(
             "timezone_contract": TIMEZONE_CONTRACT,
             "python_version": sys.version.split()[0],
             "pyarrow_version": pyarrow_version,
+            "duckdb_version": duckdb_version,
             "batch_size": batch_size,
+            "duckdb_threads": threads,
+            "duckdb_memory_limit": DUCKDB_MEMORY_LIMIT,
             "coverage": quality["first_ts_utc"] and {
                 "first_ts_utc": quality["first_ts_utc"],
                 "last_ts_utc": quality["last_ts_utc"],
@@ -1046,8 +1085,10 @@ def build_bars(
         return abort_report(exc.code, started=started), 2
     except KeyboardInterrupt:
         return abort_report(reasons.RUN_INTERRUPTED, started=started), 2
-    except Exception:
-        return abort_report(reasons.RUN_INTERRUPTED, started=started), 2
+    except Exception as exc:
+        from quantdata.bars.duckdb_agg import classify_runtime_error
+
+        return abort_report(classify_runtime_error(exc), started=started), 2
     finally:
         for writer in writers.values():
             writer.abort_close()

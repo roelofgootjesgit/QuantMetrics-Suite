@@ -52,7 +52,7 @@ Calendar JSON must declare `calendar_id`, `kind=synthetic_expected_utc_grid`, `v
 
 ## FTMO tick ingest (#197, W2)
 
-Optional extra: `pip install -e "./quantdata[import]"` is **not** run in this sprint. Reuse an existing `pyarrow==23.0.1` interpreter. `quantdata validate` still works without PyArrow.
+Optional extra: `pip install -e "./quantdata[import]"` pins `pyarrow==23.0.1` and `duckdb==1.4.5`. DuckDB is MIT-licensed (`https://github.com/duckdb/duckdb/blob/main/LICENSE`). `quantdata validate` still works without PyArrow or DuckDB.
 
 ```bash
 PYTHONPATH=quantdata/src python -m quantdata ingest-ftmo \
@@ -90,6 +90,16 @@ PYTHONPATH=quantdata/src python -m quantdata build-bars \
 ```
 
 The command reads an immutable verified tick dataset, builds causal UTC M1/M5/M15/H1 BID/ASK/MID bars, and writes a new sibling output directory. Broker M1 overlap is diagnostic only: price basis and spread units stay unconfirmed. Implementation tests use offline fixtures only. Real derivation remains separately gated. Generated outputs keep `research_eligible=false`.
+
+## FTMO bar performance (#199, QD-PERF-001)
+
+`build-bars` validates tick order with a projected PyArrow scan and aggregates causal M1 bars in DuckDB `1.4.5`, one UTC-day partition at a time. Higher timeframes reuse `HigherWindow`. DuckDB uses `memory_limit=2GB` and a staging `temp_directory`. The existing PyArrow writer, bar schema, and dataset identity stay in place. First/last quotes are ordered by `source_row`. Null timestamps, ordinals, or quote-state flags abort as `INPUT_INTEGRITY`. Memory, disk, engine, and interruption failures use `MEMORY_EXHAUSTED`, `DISK_IO_ERROR`, `ENGINE_ERROR`, and `RUN_INTERRUPTED`.
+
+```bash
+PYTHONPATH=quantdata/src python quantdata/scripts/bench_bar_performance.py
+```
+
+The benchmark uses 100,000 and 250,000 synthetic ticks only. Each measurement runs in a separate process, three times, with a 120-second cap. Timeouts are reported explicitly. It does not open real FTMO files.
 
 ## Decimal representation
 
